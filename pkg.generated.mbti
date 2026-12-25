@@ -1,0 +1,400 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonport/aiger"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const AIGER_MAX_VAR : Int32 = 536870911
+
+pub const LIT_FALSE : Int32 = 0
+
+pub const LIT_TRUE : Int32 = 1
+
+pub fn audit_aig(Aig, sim_samples? : Int32) -> Result[AigerAuditCertificate, AigerError]
+
+pub fn available_circuits() -> Array[String]
+
+pub fn build_miter(Aig, Aig) -> Result[Aig, AigerError]
+
+pub fn canonicalize(Aig) -> Result[Aig, AigerError]
+
+pub fn check_bmc(Aig, Int32, max_decisions? : Int32) -> Result[BmcResult, AigerError]
+
+pub fn check_combinational_equiv(Aig, Aig, max_decisions? : Int32) -> Result[EquivResult, AigerError]
+
+pub fn compute_logic_depth(Aig) -> Result[Int32, AigerError]
+
+pub fn compute_stats(Aig) -> Result[AigStats, AigerError]
+
+pub fn default_init_latches(Aig) -> Array[Bool]
+
+pub fn diff_aigs(Aig, Aig, check_equiv? : Bool) -> Result[AigDiffReport, AigerError]
+
+pub fn encode_ascii(Aig) -> Result[String, AigerError]
+
+pub fn encode_ascii_bytes(Aig) -> Result[Bytes, AigerError]
+
+pub fn encode_binary(Aig) -> Result[Bytes, AigerError]
+
+pub fn eval_cnf(DimacsCnf, Array[Bool]) -> Bool
+
+pub fn format_dimacs(DimacsCnf) -> String
+
+pub fn generate_circuit(String) -> Result[Aig, AigerError]
+
+pub fn is_canonical_binary(Aig) -> Bool
+
+pub fn lit_is_const(Int32) -> Bool
+
+pub fn lit_is_negated(Int32) -> Bool
+
+pub fn lit_not(Int32) -> Int32
+
+pub fn lit_sign(Int32) -> Int32
+
+pub fn lit_strip(Int32) -> Int32
+
+pub fn lit_var(Int32) -> Int32
+
+pub fn make_buggy_adder(Int32) -> Result[Aig, AigerError]
+
+pub fn make_carry_lookahead_adder(Int32) -> Result[Aig, AigerError]
+
+pub fn make_comparator_circuit(Int32) -> Result[Aig, AigerError]
+
+pub fn make_full_adder() -> Aig
+
+pub fn make_half_adder() -> Aig
+
+pub fn make_mod_counter_safety(Int32, Int32) -> Result[Aig, AigerError]
+
+pub fn make_ripple_carry_adder(Int32) -> Result[Aig, AigerError]
+
+pub fn make_traffic_light_fsm() -> Aig
+
+pub fn parse_aiger(Bytes) -> Result[(AigerFormat, Aig), AigerError]
+
+pub fn parse_aiger_witness(String) -> Result[AigerWitness, AigerError]
+
+pub fn parse_ascii(String) -> Result[Aig, AigerError]
+
+pub fn parse_ascii_bytes(Bytes) -> Result[Aig, AigerError]
+
+pub fn parse_binary(Bytes) -> Result[Aig, AigerError]
+
+pub fn prune_coi(Aig, include_outputs? : Bool) -> Result[CoiResult, AigerError]
+
+pub fn render_dag_svg(Aig, title? : String, max_nodes? : Int32) -> Result[String, AigerError]
+
+pub fn render_html_report(Aig, AigerAuditCertificate, title? : String, max_nodes? : Int32) -> Result[String, AigerError]
+
+pub fn replay_witness(Aig, String) -> Result[SimTraceResult, AigerError]
+
+pub fn sha256_hex(Bytes) -> String
+
+pub fn simulate_comb_single(Aig, Array[Bool]) -> Result[SimCycleResult, AigerError]
+
+pub fn simulate_comb_words(Aig, Array[UInt64]) -> Result[SimWordResult, AigerError]
+
+pub fn simulate_seq(Aig, Array[Bool], Array[Array[Bool]]) -> Result[SimTraceResult, AigerError]
+
+pub fn solve_cnf(DimacsCnf, max_decisions? : Int32) -> SatResult
+
+pub fn strash(Aig) -> Result[Aig, AigerError]
+
+pub fn to_dimacs_cnf(Aig, assert_outputs? : Array[Int32], assert_bad? : Array[Int32], assert_constraints? : Bool) -> Result[DimacsCnf, AigerError]
+
+pub fn transcode_aiger(Bytes, AigerFormat) -> Result[Bytes, AigerError]
+
+pub fn truth_table(Aig) -> Result[Array[Array[Bool]], AigerError]
+
+pub fn unroll_bmc(Aig, Int32) -> Result[BmcUnroll, AigerError]
+
+pub fn validate_aig(Aig) -> Result[Unit, AigerError]
+
+pub fn var_to_lit(Int32) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Aig {
+  maxvar : Int32
+  inputs : Array[Int32]
+  latches : Array[AigLatch]
+  outputs : Array[Int32]
+  bad : Array[Int32]
+  constraints : Array[Int32]
+  justice : Array[Array[Int32]]
+  fairness : Array[Int32]
+  ands : Array[AigAnd]
+  symbols : Array[AigSymbol]
+  comments : Array[String]
+}
+pub fn Aig::header(Self) -> AigHeader
+pub fn Aig::is_combinational(Self) -> Bool
+pub fn Aig::symbol_for(Self, SymbolKind, Int32) -> String?
+pub fn Aig::uses_aiger_1_9(Self) -> Bool
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigAnd {
+  lhs : Int32
+  rhs0 : Int32
+  rhs1 : Int32
+}
+
+pub struct AigBuilder {
+  // private fields
+}
+pub fn AigBuilder::add_bad(Self, Int32, name? : String) -> Int32
+pub fn AigBuilder::add_comment(Self, String) -> Unit
+pub fn AigBuilder::add_constraint(Self, Int32, name? : String) -> Int32
+pub fn AigBuilder::add_fairness(Self, Int32, name? : String) -> Int32
+pub fn AigBuilder::add_input(Self, name? : String) -> Int32
+pub fn AigBuilder::add_justice(Self, Array[Int32], name? : String) -> Int32
+pub fn AigBuilder::add_latch(Self, reset? : LatchReset, name? : String) -> (Int32, Int32)
+pub fn AigBuilder::add_output(Self, Int32, name? : String) -> Int32
+pub fn AigBuilder::build(Self) -> Result[Aig, AigerError]
+pub fn AigBuilder::mk_and(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_and_many(Self, Array[Int32]) -> Int32
+pub fn AigBuilder::mk_implies(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_ite(Self, Int32, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_nand(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_nor(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_not(Self, Int32) -> Int32
+pub fn AigBuilder::mk_or(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_or_many(Self, Array[Int32]) -> Int32
+pub fn AigBuilder::mk_xnor(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::mk_xor(Self, Int32, Int32) -> Int32
+pub fn AigBuilder::new() -> Self
+pub fn AigBuilder::set_latch_next(Self, Int32, Int32) -> Result[Unit, AigerError]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigDiffReport {
+  stats_a : AigStats
+  stats_b : AigStats
+  delta_inputs : Int32
+  delta_latches : Int32
+  delta_outputs : Int32
+  delta_ands : Int32
+  delta_depth : Int32
+  canonical_sha256_equal : Bool
+  semantically_equivalent : Bool
+  equiv_method : String
+  equiv_detail : String
+  counterexample_inputs : Array[Bool]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigHeader {
+  maxvar : Int32
+  num_inputs : Int32
+  num_latches : Int32
+  num_outputs : Int32
+  num_ands : Int32
+  num_bad : Int32
+  num_constraints : Int32
+  num_justice : Int32
+  num_fairness : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigLatch {
+  lhs : Int32
+  next : Int32
+  reset : LatchReset
+}
+pub fn AigLatch::reset_lit(Self) -> Int32
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigStats {
+  maxvar : Int32
+  num_inputs : Int32
+  num_latches : Int32
+  num_outputs : Int32
+  num_ands : Int32
+  num_bad : Int32
+  num_constraints : Int32
+  num_justice : Int32
+  num_fairness : Int32
+  num_symbols : Int32
+  max_logic_depth : Int32
+  is_combinational : Bool
+  is_canonical_binary : Bool
+  uses_aiger_1_9 : Bool
+  sha256_canonical_aig : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigSymbol {
+  kind : SymbolKind
+  index : Int32
+  name : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigerAuditCertificate {
+  certified : Bool
+  stats : AigStats
+  structural_valid : Bool
+  binary_roundtrip_exact : Bool
+  ascii_roundtrip_exact : Bool
+  strash_equiv_verified : Bool
+  coi_equiv_verified : Bool
+  tseitin_cnf_verified : Bool
+  checked_vectors : Int32
+  strash_ands_after : Int32
+  coi_ands_after : Int32
+  cnf_vars : Int32
+  cnf_clauses : Int32
+  canonical_aig_bytes : Int32
+  canonical_aag_bytes : Int32
+  failures : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum AigerError {
+  InvalidHeader(Int32, String)
+  InvalidSyntax(Int32, String)
+  UnexpectedEof(Int32, String)
+  InvalidUtf8(Int32, String)
+  LiteralOutOfRange(Int32, Int32, Int32)
+  InvalidLhs(Int32, Int32, String)
+  DuplicateDefinition(Int32, Int32)
+  UndefinedLiteral(Int32, Int32, String)
+  InvalidLatchReset(Int32, Int32, Int32)
+  BinaryOrderViolation(Int32, Int32, Int32, Int32)
+  CombinationalCycle(Int32)
+  InvalidVarint(Int32, String)
+  InvalidSymbol(Int32, String)
+  DimensionMismatch(String)
+  InvalidArgument(String)
+  AuditFailed(String)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum AigerFormat {
+  Ascii
+  Binary
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AigerWitness {
+  status : String
+  property_tag : String
+  init_latches : Array[Bool]
+  input_cycles : Array[Array[Bool]]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct BmcResult {
+  safe_up_to : Int32
+  counterexample_found : Bool
+  failing_step : Int32?
+  failing_bad_index : Int32?
+  init_latches : Array[Bool]
+  input_cycles : Array[Array[Bool]]
+  witness_replayed_ok : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct BmcUnroll {
+  miter : Aig
+  steps : Int32
+  undef_latch_indices : Array[Int32]
+  inputs_per_step : Int32
+  bad_per_step : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct CoiResult {
+  aig : Aig
+  kept_input_indices : Array[Int32]
+  kept_latch_indices : Array[Int32]
+  removed_inputs : Int32
+  removed_latches : Int32
+  removed_ands : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct DimacsCnf {
+  num_vars : Int32
+  clauses : Array[Array[Int32]]
+  var_map : Array[(Int32, Int32)]
+  asserted_lits : Array[Int32]
+  comments : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct EquivResult {
+  equivalent : Bool
+  status : String
+  miter_ands : Int32
+  cnf_vars : Int32
+  cnf_clauses : Int32
+  counterexample_inputs : Array[Bool]
+  outputs_a : Array[Bool]
+  outputs_b : Array[Bool]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum LatchReset {
+  ResetZero
+  ResetOne
+  ResetUndef
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum SatResult {
+  Sat(Array[Bool])
+  Unsat
+  Unknown(String)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SimCycleResult {
+  outputs : Array[Bool]
+  bad : Array[Bool]
+  constraints : Array[Bool]
+  fairness : Array[Bool]
+  justice : Array[Array[Bool]]
+  latch_values : Array[Bool]
+  next_latches : Array[Bool]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SimTraceResult {
+  cycles : Array[SimCycleResult]
+  bad_hits : Array[(Int32, Int32)]
+  constraint_violated_at : Int32?
+  first_bad_cycle : Int32?
+  valid_witness : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SimWordResult {
+  outputs : Array[UInt64]
+  bad : Array[UInt64]
+  constraints : Array[UInt64]
+  fairness : Array[UInt64]
+  justice : Array[Array[UInt64]]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum SymbolKind {
+  SymInput
+  SymLatch
+  SymOutput
+  SymBad
+  SymConstraint
+  SymJustice
+  SymFairness
+}
+pub fn SymbolKind::prefix(Self) -> String
+
+// Type aliases
+
+// Traits
