@@ -1,0 +1,23 @@
+aig 37 9 0 5 28
+30
+44
+58
+72
+75
+
+"#./i0 a_0
+i1 a_1
+i2 a_2
+i3 a_3
+i4 b_0
+i5 b_1
+i6 b_2
+i7 b_3
+i8 cin
+o0 sum_0
+o1 sum_1
+o2 sum_2
+o3 sum_3
+o4 cout
+c
+4-bit Ripple-Carry Adder (original Apache-2.0)

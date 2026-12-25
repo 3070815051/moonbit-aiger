@@ -1,0 +1,27 @@
+aig 11 3 3 2 5 1 1 1 1
+21 1
+19
+13 12
+8
+10
+22
+7
+1
+8
+2
+
+	i0 req_ns
+i1 req_ew
+i2 sensor_fault
+l0 ns_green
+l1 ew_green
+l2 turn_pref
+o0 out_ns_green
+o1 out_ew_green
+b0 mutex_violation
+c0 no_sensor_fault
+j0 ns_liveness
+f0 fair_req_ns
+c
+AIGER 1.9 Traffic-Light Mutual-Exclusion Arbiter (original Apache-2.0)
+Exercises M I L O A B C J F + ResetZero/ResetOne/ResetUndef + symbols

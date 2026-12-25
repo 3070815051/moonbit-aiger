@@ -1,0 +1,26 @@
+aig 55 9 0 5 46
+78
+86
+96
+106
+111
+
+
+
+
+"23631(+75 0#;9$6'i0 a_0
+i1 a_1
+i2 a_2
+i3 a_3
+i4 b_0
+i5 b_1
+i6 b_2
+i7 b_3
+i8 cin
+o0 sum_0
+o1 sum_1
+o2 sum_2
+o3 sum_3
+o4 cout
+c
+4-bit Kogge-Stone Carry-Lookahead Adder (original Apache-2.0)
