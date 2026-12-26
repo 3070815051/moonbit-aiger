@@ -1,6 +1,6 @@
 # moonbit-aiger (`moonport/aiger`)
 
-Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc1`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, ported from Armin Biere's MIT-licensed `fmv/aiger` specification).
+Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc1`, verified on `moonc v1.0.0-rc3`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, ported from Armin Biere's MIT-licensed `fmv/aiger` specification).
 
 Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with zero C FFI and zero third-party runtime dependencies (`moonbitlang/core` only).
 
@@ -29,7 +29,7 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 - Test suite: `codec_test.mbt`, `boundaries_test.mbt`, `algorithms_test.mbt`, `audit_svg_test.mbt`, `invariants_wbtest.mbt`
 - Runnable examples: `cmd/main`, `cmd/bmc_demo`, `cmd/cnf_export`, `cmd/render_svg`, and standalone external consumer `examples/public_consumer/`
 - Node.js CJS binding & CLI: `js/api.mbt`, `tools/aiger.cjs`, `tools/ci-consumers.py`
-- Packaging & oracle verification: `tools/verify-package.py`, `tools/ci-package.py`, `tools/ci-public-consumer.py`, [`verification/verify_oracle.py`](verification/verify_oracle.py)
+- Packaging, benchmark & oracle verification: `tools/verify-package.py`, `tools/ci-package.py`, `tools/ci-public-consumer.py`, `tools/bench_perf.py`, [`verification/verify_oracle.py`](verification/verify_oracle.py)
 - Compliance & docs: [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`SOURCES.md`](SOURCES.md), [`VALIDATION.md`](VALIDATION.md), [`PROPOSAL.md`](PROPOSAL.md)
 
 ## Quick Start (Local Development & Verification)
@@ -94,6 +94,7 @@ python3 tools/check-moonc-version.py
 moon package --list && python3 tools/ci-package.py
 python3 tools/ci-consumers.py
 python3 tools/ci-public-consumer.py
+python3 tools/bench_perf.py
 python3 verification/verify_oracle.py
 ```
 

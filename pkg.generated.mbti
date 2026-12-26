@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonport/aiger"
 
 import {
@@ -146,9 +146,7 @@ pub(all) struct AigAnd {
   rhs1 : Int32
 }
 
-pub struct AigBuilder {
-  // private fields
-}
+type AigBuilder
 pub fn AigBuilder::add_bad(Self, Int32, name? : String) -> Int32
 pub fn AigBuilder::add_comment(Self, String) -> Unit
 pub fn AigBuilder::add_constraint(Self, Int32, name? : String) -> Int32

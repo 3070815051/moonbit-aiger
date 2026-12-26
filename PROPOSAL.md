@@ -13,7 +13,7 @@
 
 ## 2. 项目简介
 
-`moonbit-aiger` 是一个基于现代 MoonBit 1.0（`moonc >= 1.0.0-rc1`，采用 `moon.mod` + `moon.pkg` DSL）实现的 **Clean-Room 纯 MoonBit、零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI** 的 AIGER 1.0 & 1.9 全规范核心库与工具集，原生通过 JavaScript（`js`）、WebAssembly GC（`wasm-gc`）和 Native（`native`）三后端一致验证。
+`moonbit-aiger` 是一个基于现代 MoonBit 1.0（`moonc >= 1.0.0-rc1`，已于最新 `moonc v1.0.0-rc3+59b6157b9` 全量验证通过，采用 `moon.mod` + `moon.pkg` DSL）实现的 **Clean-Room 纯 MoonBit、零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI、核心库零 `unwrap()` 崩溃路径** 的 AIGER 1.0 & 1.9 全规范核心库与工具集，原生通过 JavaScript（`js`）、WebAssembly GC（`wasm-gc`）和 Native（`native`）三后端一致验证。
 
 项目完整实现 **ASCII（`.aag`）与 Binary（`.aig`）双格式严苛失败关闭（Fail-Closed）编解码器**（覆盖 `M I L O A` 及 AIGER 1.9 全部扩展段 `B / C / J / F`、锁存器复位值 `0` / `1` / 未初始化 `lhs`、无符号 LEB128 差分编码、拓扑规范化、`i/l/o/b/c/j/f` 符号表与注释段），并在纯 MoonBit 内部提供 **结构哈希构建器（`AigBuilder` / `strash`）、影响锥裁剪（`prune_coi`）、组合电路 Miter 等效性构造、时序电路有界模型检测展开（`unroll_bmc`）、64 位位并行仿真（`simulate_comb_words` / `truth_table` / `simulate_seq` / HWMCC 见证重放）、Tseitin DIMACS CNF 导出与内置 2WL DPLL SAT 求解器、6 门独立审计证书（`AigerAuditCertificate`）、电路结构/语义差异对比（`diff_aigs`）以及零外部依赖的纯 MoonBit 分层 SVG 电路图与离线 HTML5 报告生成器**。
 
@@ -103,7 +103,10 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ### 5.2 已实测验证指标与误差边界（详见 `VALIDATION.md`）
 
-- **三后端单元测试与文档测试**：`34 / 34` 全部通过（含 30 项核心/边界/白盒测试 + 4 项 `README.mbt.md` `mbt check` 可执行文档测试），在 `js`、`wasm-gc`、`native` 三后端均启用 `--deny-warn` 零警告通过。
+- **三后端单元测试与文档测试**：`34 / 34` 全部通过（含 30 项核心/边界/白盒测试 + 4 项 `README.mbt.md` `mbt check` 可执行文档测试），在 `moonc v1.0.0-rc3+59b6157b9` 下的 `js`、`wasm-gc`、`native` 三后端均启用 `--deny-warn` 零警告通过，且所有核心库 `.mbt` 模块零 `unwrap()` 调用。
+- **三后端 Release 实测性能（`tools/bench_perf.py`，5 次中位数墙钟时间，含进程启动）**：
+  - `cmd/main`（4-bit RCA vs CLA SAT Miter 证明 + 缺陷反例 + 6 门审计）：`js` `143.95 ms`、`wasm-gc` `67.74 ms`、`native` `34.99 ms`；
+  - `cmd/bmc_demo`（3-bit 计数器第 5 拍 BMC 反例与见证重放 + AIGER 1.9 交通灯 8 拍安全验证 + 审计）：`js` `146.17 ms`、`wasm-gc` `69.84 ms`、`native` `27.31 ms`。
 - **独立 Python 3 对照预言机（`verification/verify_oracle.py`）**：
   - 独立重写的 Python AIGER 1.0/1.9 二进制与 ASCII 编解码器对照 30 个电路（10 个内置基准 + 20 个随机稀疏非拓扑及宽位 LEB128 电路）：**0 字节差异（0-byte diff）**；
   - 独立门级组合/时序仿真器对照 **2,168 个仿真向量**：**0 位误差（0 bit errors）**；
@@ -144,5 +147,5 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 - **目标仓库 URL（占位配置）**：`https://github.com/moonport/moonbit-aiger`（`moon.mod` 当前使用本地预提交占位命名空间 `moonport/aiger@0.1.0`，待正式绑定发布账号后统一更新为实际仓库 URL 与发布命名空间）
 - **`mooncakes.io` 发布状态**：**尚未正式发布**（当前处于初审预提交准备阶段；待绑定真实 `mooncakes.io` 账号并完成 `moon publish` 实发验证后，方可支持通过 `moon add <account>/aiger` 安装）
-- **Git 提交记录与 CI 覆盖**：仓库采用分阶段可追溯提交历史（共 **9 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、30 项核心测试、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 28 项契约及包门禁、11 步 CI 与独立 Python 预言机、文档与可执行文档测试、申报书同步）。
+- **Git 提交记录与 CI 覆盖**：仓库采用分阶段可追溯提交历史（共 **10 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、30 项核心测试、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 28 项契约及包门禁、11 步 CI 与独立 Python 预言机、文档与可执行文档测试、申报书同步，以及 `moonc v1.0.0-rc3` 适配 + 核心库零 `unwrap()` 加固 + `tools/bench_perf.py` 基准同步）。
 - **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 11 项门禁**：`moonc >= 1.0.0-rc1` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端全量测试（含 `README.mbt.md`）、三后端 Release 构建、`moon package --list` + 9 组对抗篡改包拦截、28 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 5 门独立 Python 3 预言机验证。

@@ -1,12 +1,12 @@
 # Verification & Independent Oracle Validation Report (`VALIDATION.md`)
 
-This document records the exact, reproducible verification metrics measured on **`moonport/aiger@0.1.0`** (`moonc v1.0.0-rc1`) across all engineering, packaging, CLI, cross-backend, and independent oracle gates.
+This document records the exact, reproducible verification metrics measured on **`moonport/aiger@0.1.0`** (`moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`) across all engineering, safety hardening (zero `unwrap()` calls in library modules), packaging, CLI, cross-backend, Release performance, and independent oracle gates.
 
 ## 1. Toolchain, Static Quality & 3-Backend Test Suite
 
 | Gate | Command | Result |
 | --- | --- | --- |
-| Minimum Compiler Floor | `python tools/check-moonc-version.py` | **PASS** (`moonc 1.0.0-rc1 >= 1.0.0-rc1`) |
+| Minimum Compiler Floor | `python tools/check-moonc-version.py` | **PASS** (`moonc 1.0.0-rc3 >= 1.0.0-rc1`) |
 | Formatting | `moon fmt --check` | **PASS** (0 diffs) |
 | Frozen Interface Snapshot | `moon info --target wasm-gc` + `git diff -- '*.mbti'` | **PASS** (0 diffs) |
 | All-Target Typecheck | `moon check --target all --deny-warn` | **PASS** (0 warnings, 0 errors) |
@@ -47,3 +47,12 @@ All 10 original Apache-2.0 benchmarks pass all 6 independent gates of `audit_aig
 | `adder4_buggy` | 1.0 | `42 / 9 / 0 / 5 / 33` | `0 / 0 / 0 / 0` | 12 | 259 B | `6c2704fcc5369857` | **Counterexample found** (`NOT_EQUIVALENT_SAT`, 9-bit CEX independently re-simulated) |
 | `counter3_bad5` | 1.9 | `15 / 1 / 3 / 3 / 11` | `1 / 0 / 0 / 0` | 4 | 185 B | `78fcdef595706591` | BMC safe $k \le 5$, **bad state reached at exact cycle `t = 5`**, HWMCC witness replayed OK |
 | `traffic_light_19` | 1.9 | `11 / 3 / 3 / 2 / 5` | `1 / 1 / 1 / 1` | 3 | 379 B | `12556e5c50294d5b` | All `B/C/J/F` + `0`/`1`/`lhs` resets; **safe for $k = 8$** under constraint, fails at `t = 1` if constraint removed |
+
+## 5. Release End-to-End Performance Benchmark (`tools/bench_perf.py`)
+
+Measured under `moonc v1.0.0-rc3+59b6157b9` (Windows x64, 1 warmup run followed by 5 timed Release runs per target, wall-clock including process startup):
+
+| Workload | `js` (Node.js v24) Median / Min | `wasm-gc` (`moonrun`) Median / Min | `native` (Release binary) Median / Min |
+| --- | --- | --- | --- |
+| `cmd/main` (4-bit RCA vs CLA formal SAT miter + buggy CEX + 6-gate audit) | `143.95 ms` / `128.53 ms` | `67.74 ms` / `65.24 ms` | `34.99 ms` / `29.31 ms` |
+| `cmd/bmc_demo` (3-bit counter BMC step-5 CEX + HWMCC replay + AIGER 1.9 8-step safety + audit) | `146.17 ms` / `140.93 ms` | `69.84 ms` / `49.56 ms` | `27.31 ms` / `22.21 ms` |

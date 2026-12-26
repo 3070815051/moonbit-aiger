@@ -363,9 +363,9 @@ pub fn solve_cnf(cnf : DimacsCnf, max_decisions~ : Int32 = 200000) -> SatResult 
             cl[k] = tmp
             watches[cl[1]].push(cid)
             // Swap-remove from wlist
-            let last = wlist.pop().unwrap()
-            if i < wlist.length() {
-              wlist[i] = last
+            match wlist.pop() {
+              Some(last) => if i < wlist.length() { wlist[i] = last }
+              None => ()
             }
             found_replacement = true
             break
@@ -396,10 +396,15 @@ pub fn solve_cnf(cnf : DimacsCnf, max_decisions~ : Int32 = 200000) -> SatResult 
       while dec_var.length() > 0 && dec_flipped[dec_flipped.length() - 1] {
         let _ = dec_var.pop()
         let _ = dec_flipped.pop()
-        let lim = trail_lim.pop().unwrap()
-        while trail.length() > lim {
-          let code = trail.pop().unwrap()
-          val[code >> 1] = 0
+        match trail_lim.pop() {
+          Some(lim) =>
+            while trail.length() > lim {
+              match trail.pop() {
+                Some(code) => val[code >> 1] = 0
+                None => break
+              }
+            }
+          None => break
         }
       }
       if dec_var.length() == 0 {
@@ -410,8 +415,10 @@ pub fn solve_cnf(cnf : DimacsCnf, max_decisions~ : Int32 = 200000) -> SatResult 
       dec_flipped[last_idx] = true
       let lim = trail_lim[last_idx]
       while trail.length() > lim {
-        let code = trail.pop().unwrap()
-        val[code >> 1] = 0
+        match trail.pop() {
+          Some(code) => val[code >> 1] = 0
+          None => break
+        }
       }
       qhead = trail.length()
       // Flip branch to FALSE (code = 2*v + 1)

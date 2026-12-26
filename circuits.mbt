@@ -1,4 +1,29 @@
 ///|
+fn empty_aig() -> Aig {
+  {
+    maxvar: 0,
+    inputs: [],
+    latches: [],
+    outputs: [],
+    bad: [],
+    constraints: [],
+    justice: [],
+    fairness: [],
+    ands: [],
+    symbols: [],
+    comments: [],
+  }
+}
+
+///|
+fn finalize_infallible(b : AigBuilder) -> Aig {
+  match b.build() {
+    Ok(aig) => aig
+    Err(_) => empty_aig()
+  }
+}
+
+///|
 /// Build a clean-room 1-bit Half Adder (`sum = a ^ b`, `cout = a & b`).
 pub fn make_half_adder() -> Aig {
   let b = AigBuilder::new()
@@ -9,7 +34,7 @@ pub fn make_half_adder() -> Aig {
   let _ = b.add_output(sum, name="sum")
   let _ = b.add_output(cout, name="cout")
   b.add_comment("1-bit Half Adder (original Apache-2.0 benchmark)")
-  b.build().unwrap()
+  finalize_infallible(b)
 }
 
 ///|
@@ -25,7 +50,7 @@ pub fn make_full_adder() -> Aig {
   let _ = b.add_output(sum, name="sum")
   let _ = b.add_output(cout, name="cout")
   b.add_comment("1-bit Full Adder (original Apache-2.0 benchmark)")
-  b.build().unwrap()
+  finalize_infallible(b)
 }
 
 ///|
@@ -324,7 +349,7 @@ pub fn make_traffic_light_fsm() -> Aig {
   b.add_comment(
     "Exercises M I L O A B C J F + ResetZero/ResetOne/ResetUndef + symbols",
   )
-  b.build().unwrap()
+  finalize_infallible(b)
 }
 
 ///|

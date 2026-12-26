@@ -4,19 +4,19 @@
 /// Automatically performs constant propagation (`0 & x = 0`, `1 & x = x`),
 /// idempotence (`x & x = x`), complementarity (`x & !x = 0`), canonical operand
 /// ordering (`rhs0 >= rhs1`), and 2-input structural hashing deduplication.
-pub struct AigBuilder {
-  priv mut next_var : Int32
-  priv inputs : Array[Int32]
-  priv latches : Array[AigLatch]
-  priv outputs : Array[Int32]
-  priv bad : Array[Int32]
-  priv constraints : Array[Int32]
-  priv justice : Array[Array[Int32]]
-  priv fairness : Array[Int32]
-  priv ands : Array[AigAnd]
-  priv strash_table : Map[Int64, Int32]
-  priv symbols : Array[AigSymbol]
-  priv comments : Array[String]
+struct AigBuilder {
+  mut next_var : Int32
+  inputs : Array[Int32]
+  latches : Array[AigLatch]
+  outputs : Array[Int32]
+  bad : Array[Int32]
+  constraints : Array[Int32]
+  justice : Array[Array[Int32]]
+  fairness : Array[Int32]
+  ands : Array[AigAnd]
+  strash_table : Map[Int64, Int32]
+  symbols : Array[AigSymbol]
+  comments : Array[String]
 }
 
 ///|
@@ -390,8 +390,7 @@ pub fn AigBuilder::build(self : AigBuilder) -> Result[Aig, AigerError] {
   for lit in self.fairness {
     mark_lit(lit)
   }
-  while worklist.length() > 0 {
-    let idx = worklist.pop().unwrap()
+  while worklist.pop() is Some(idx) {
     let g = self.ands[idx]
     mark_lit(g.rhs0)
     mark_lit(g.rhs1)
@@ -568,8 +567,7 @@ pub fn prune_coi(
     visit_lit(lit)
   }
 
-  while worklist.length() > 0 {
-    let v = worklist.pop().unwrap()
+  while worklist.pop() is Some(v) {
     if v > ni && v <= ni + nl {
       let l_idx = v - ni - 1
       visit_lit(canon.latches[l_idx].next)
