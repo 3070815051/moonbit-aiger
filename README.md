@@ -34,7 +34,7 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 
 ## Quick Start (Local Development & Verification)
 
-> **Namespace & publication status**: Module namespace is bound to `3070815051/aiger@0.1.0` (`https://github.com/3070815051/moonbit-aiger`). Once published to `mooncakes.io`, external projects will be able to install it directly from the registry.
+> **Install from `mooncakes.io`**: Published live at [`https://mooncakes.io/docs/3070815051/aiger`](https://mooncakes.io/docs/3070815051/aiger) — install with `moon add 3070815051/aiger@0.1.0` (verified green on GitHub Actions CI Run `52322541533`).
 
 ```bash
 # Format, interface snapshot, and strict typecheck across all targets
