@@ -3,7 +3,7 @@ supported_targets = "js"
 pkgtype(kind: "foreign_library")
 
 import {
-  "moonport/aiger",
+  "3070815051/aiger",
 }
 
 options(

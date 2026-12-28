@@ -1,6 +1,6 @@
 # References, Upstream Port Attribution & Fixture Provenance (`SOURCES.md`)
 
-`moonport/aiger` (`moonbit-aiger`) is a clean-room, pure MoonBit (`moonc >= 1.0.0-rc1`) full-standard implementation and port of the **AIGER 1.0 & 1.9** And-Inverter Graph format and logic verification toolkit originally created in C by Armin Biere (`fmv/aiger`), licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)), accompanied by [`NOTICE`](NOTICE), with **zero third-party runtime dependencies** (`moonbitlang/core` only) and zero C FFI.
+`3070815051/aiger` (`moonbit-aiger`) is a clean-room, pure MoonBit (`moonc >= 1.0.0-rc1`) full-standard implementation and port of the **AIGER 1.0 & 1.9** And-Inverter Graph format and logic verification toolkit originally created in C by Armin Biere (`fmv/aiger`), licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)), accompanied by [`NOTICE`](NOTICE), with **zero third-party runtime dependencies** (`moonbitlang/core` only) and zero C FFI.
 
 ## License Integrity
 
@@ -32,7 +32,7 @@
 
 ## Three-Tier Benchmark & Fixture Provenance Table
 
-All benchmark circuits in `circuits.mbt` and all `.aag`/`.aig` sample fixtures under `examples/` are **Tier 1: 100% Original Synthetic** hardware circuits constructed programmatically by `moonport/aiger`'s own `AigBuilder` and licensed under Apache-2.0. **No third-party copyrighted HWMCC benchmark files, proprietary netlists, or external C source files are copied or redistributed.**
+All benchmark circuits in `circuits.mbt` and all `.aag`/`.aig` sample fixtures under `examples/` are **Tier 1: 100% Original Synthetic** hardware circuits constructed programmatically by `3070815051/aiger`'s own `AigBuilder` and licensed under Apache-2.0. **No third-party copyrighted HWMCC benchmark files, proprietary netlists, or external C source files are copied or redistributed.**
 
 | Asset / Benchmark | File / Function | Provenance Tier | License | Description |
 | --- | --- | --- | --- | --- |

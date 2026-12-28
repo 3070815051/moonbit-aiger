@@ -1,5 +1,5 @@
 import {
-  "moonport/aiger",
+  "3070815051/aiger",
 }
 
 pkgtype(kind: "executable")

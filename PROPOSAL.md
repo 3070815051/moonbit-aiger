@@ -1,4 +1,4 @@
-# MoonBit 开源大赛项目申报说明：`moonbit-aiger`（`moonport/aiger`）
+# MoonBit 开源大赛项目申报说明：`moonbit-aiger`（`3070815051/aiger`）
 
 ---
 
@@ -6,7 +6,7 @@
 
 **`moonbit-aiger` — 纯 MoonBit AIGER 1.0 & 1.9 与非门反相图（And-Inverter Graph）全规范编解码、逻辑优化与形式化验证工具库**
 
-- **当前本地预提交占位模块名**：`moonport/aiger`（版本 `0.1.0`，正式提交与 `moon publish` 前将绑定真实发布的 GitHub / `mooncakes.io` 账号命名空间）
+- **模块名与版本**：`3070815051/aiger`（版本 `0.1.0`）
 - **目标协议/上游参考**：Armin Biere（林茨约翰·开普勒大学 FMV 研究所）提出的硬件模型检测大赛（HWMCC）标准 **AIGER 1.0 & 1.9** 规范及 `fmv/aiger` 工具集（上游采用 MIT 许可证）
 
 ---
@@ -27,9 +27,9 @@
 
 仓库内置 10 个完全原创的 Apache-2.0 硬件基准电路（`circuits.mbt` 及 `examples/` 目录下的 `.aag`/`.aig` 样例，包括 `half_adder`、`full_adder`、`adder4_ripple`、`adder4_cla`、`adder4_buggy`、`adder8_ripple`、`adder8_cla`、`comparator4`、`counter3_bad5`、`traffic_light_19`），并在离线验证脚本 `verification/verify_oracle.py` 中额外引入 20 组随机生成的非拓扑稀疏 `.aag` 与宽位 LEB128 电路进行跨引擎一致性对照。
 
-### 3.2 带日期的生态查重结果（2026-12-25）
+### 3.2 带日期的生态查重结果（2026-12-28）
 
-于 **2026-12-25** 对 `mooncakes.io` 全量 **4,130 个包**及 GitHub `language:MoonBit` 公开仓库执行概念与同义词联合检索，检索关键词集合为：
+于 **2026-12-28** 对 `mooncakes.io` 全量 **4,936 个包**及 GitHub `language:MoonBit` 公开仓库执行概念与同义词联合检索，检索关键词集合为：
 `aiger, aig, and-inverter, blif, tseitin, strash, cone-of-influence, hwmcc`。
 
 - **检索结果**：`mooncakes.io` 上与 AIGER / AIG / BLIF 直接对应的包数量为 **0**，GitHub `language:MoonBit` 公开仓库中对应实现数量为 **0**。
@@ -41,7 +41,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 | 相邻 Mooncakes 生态包 | 已有定位与核心能力 | 与 `moonbit-aiger` 的差异 | 具体生态衔接与协作方式 |
 | --- | --- | --- | --- |
 | `yzfyzf12345678/moonbit-rtl@0.1.5`、`dtzrttp/moonbit-rtl@0.2.5` | Verilog RTL 语法解析与静态检查（AST/Lint 层） | 不包含位级与非门图（AIG）逻辑综合表示、`.aig`/`.aag` 二进制交换或形式化等价性验证 | 作为上游 RTL 前端：RTL 综合降级为位级门网表后可直接通过 `AigBuilder` 构造标准 `.aig` 并运行 `strash`、`prune_coi` 与等效性证明 |
-| `shangwuxi/moonbtor@0.3.2` | 字级（Word-Level）BTOR2 状态转移模型 | 面向位向量字级建模；AIGER 是与其互补的 HWMCC 位级（Bit-Blasted）国际标准格式 | 字级模型经位爆破（Bit-Blasting）后可无缝落地为 `moonport/aiger` 的标准 `.aig`（含 `B/C/J/F` 安全/约束/活锁属性）进行位级 BMC 与仿真验证 |
+| `shangwuxi/moonbtor@0.3.2` | 字级（Word-Level）BTOR2 状态转移模型 | 面向位向量字级建模；AIGER 是与其互补的 HWMCC 位级（Bit-Blasted）国际标准格式 | 字级模型经位爆破（Bit-Blasting）后可无缝落地为 `3070815051/aiger` 的标准 `.aig`（含 `B/C/J/F` 安全/约束/活锁属性）进行位级 BMC 与仿真验证 |
 | `oyjh0381/moonbdd@0.1.0` | ROBDD（有序二叉决策图）符号布尔引擎 | BDD 对乘法器等电路易发生指数级节点爆炸；AIG 在电路规模上保持线性增长并可直接转码为 CNF | 可互为交叉验证：中小规模组合电路可用 `moonbdd` 构建规范 BDD，大规模电路通过 `moonbit-aiger` 保持线性 AIG 规模并交由 SAT 求解 |
 | `2227057182/moonbit-sat@0.7.17`、`soehi/quiescent`、`moonbit-community/pomegranate@0.1.0`、`clbbbb/lrat-check@0.2.0` | CDCL SAT 求解器与 DRAT/LRAT 证明检验器 | 输入层为纯合取范式（CNF/DIMACS），不提供电路网表解析、结构哈希、影响锥裁剪或 Miter/BMC 展开 | **直接下游消费者**：`moonbit-aiger` 将硬件等价性 Miter 与时序 BMC 展开经 `to_dimacs_cnf` / `format_dimacs` 导出标准 DIMACS CNF（带精确 `aiger_var -> dimacs_var` 双射映射注释），可直接喂入 `moonbit-sat`、`pomegranate`、`quiescent` 求解并配合 `lrat-check` 验证 UNSAT 证明 |
 
@@ -145,7 +145,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **目标仓库 URL（占位配置）**：`https://github.com/moonport/moonbit-aiger`（`moon.mod` 当前使用本地预提交占位命名空间 `moonport/aiger@0.1.0`，待正式绑定发布账号后统一更新为实际仓库 URL 与发布命名空间）
-- **`mooncakes.io` 发布状态**：**尚未正式发布**（当前处于初审预提交准备阶段；待绑定真实 `mooncakes.io` 账号并完成 `moon publish` 实发验证后，方可支持通过 `moon add <account>/aiger` 安装）
-- **Git 提交记录与 CI 覆盖**：仓库采用分阶段可追溯提交历史（共 **10 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、30 项核心测试、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 28 项契约及包门禁、11 步 CI 与独立 Python 预言机、文档与可执行文档测试、申报书同步，以及 `moonc v1.0.0-rc3` 适配 + 核心库零 `unwrap()` 加固 + `tools/bench_perf.py` 基准同步）。
+- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 已正式绑定命名空间 `3070815051/aiger@0.1.0`）
+- **`mooncakes.io` 发布状态**：已完成官方命名空间 `3070815051/aiger@0.1.0` 绑定，待 GitHub Actions CI 绿灯后执行 `moon publish` 实发验证并回填上线链接与 CI 运行凭证。
+- **Git 提交记录与 CI 覆盖**：仓库采用分阶段可追溯提交历史（共 **11 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、30 项核心测试、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 28 项契约及包门禁、11 步 CI 与独立 Python 预言机、文档与可执行文档测试、申报书同步、`moonc v1.0.0-rc3` 适配 + 核心库零 `unwrap()` 加固 + `tools/bench_perf.py` 基准同步，以及正式账号命名空间 `3070815051/aiger` 绑定）。
 - **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 11 项门禁**：`moonc >= 1.0.0-rc1` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端全量测试（含 `README.mbt.md`）、三后端 Release 构建、`moon package --list` + 9 组对抗篡改包拦截、28 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 5 门独立 Python 3 预言机验证。

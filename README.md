@@ -1,4 +1,4 @@
-# moonbit-aiger (`moonport/aiger`)
+# moonbit-aiger (`3070815051/aiger`)
 
 Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc1`, verified on `moonc v1.0.0-rc3`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, ported from Armin Biere's MIT-licensed `fmv/aiger` specification).
 
@@ -34,7 +34,7 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 
 ## Quick Start (Local Development & Verification)
 
-> **Pre-submission namespace note**: `moonport/aiger` is a local pre-submission placeholder namespace. Once bound to a published `mooncakes.io` account, external projects will be able to install it via `moon add <account>/aiger`.
+> **Namespace & publication status**: Module namespace is bound to `3070815051/aiger@0.1.0` (`https://github.com/3070815051/moonbit-aiger`). Once published to `mooncakes.io`, external projects will be able to install it directly from the registry.
 
 ```bash
 # Format, interface snapshot, and strict typecheck across all targets

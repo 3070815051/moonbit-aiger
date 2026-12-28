@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent Python 3 Oracle for moonbit-aiger (moonport/aiger).
+"""Independent Python 3 Oracle for moonbit-aiger (3070815051/aiger).
 
 Independently implements Armin Biere's normative AIGER 1.0 & 1.9 ASCII (.aag)
 and Binary (.aig) codecs, gate-level combinational & sequential simulation,

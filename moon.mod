@@ -1,10 +1,10 @@
-name = "moonport/aiger"
+name = "3070815051/aiger"
 
 version = "0.1.0"
 
 readme = "README.md"
 
-repository = "https://github.com/moonport/moonbit-aiger"
+repository = "https://github.com/3070815051/moonbit-aiger"
 
 license = "Apache-2.0"
 
