@@ -8,18 +8,18 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 
 - **Full Normative AIGER 1.0 & 1.9 Codec (`.aag` ASCII & `.aig` Binary)**:
   - Strict fail-closed parser and canonical lossless serializer supporting `M I L O A` plus all AIGER 1.9 extensions (`B` bad states, `C` invariant constraints, `J` justice liveness properties, `F` fairness constraints, and latch resets `0`, `1`, and uninitialized `lhs`).
-  - Unsigned LEB128 varint delta encoding/decoding for topologically ordered binary AND gates (`lhs > rhs0 >= rhs1`), symbol tables (`i`/`l`/`o`/`b`/`c`/`j`/`f`), verbatim comment sections (`c\n`), UTF-8 BOM & LF/CRLF invariance, and 1-based line / byte-offset diagnostics.
+  - Unsigned LEB128 varint delta encoding/decoding for topologically ordered binary AND gates (`lhs > rhs0 >= rhs1`), symbol tables (`i`/`l`/`o`/`b`/`c`/`j`/`f`), verbatim comment sections (`c\n`), **UTF-8 / UTF-8 BOM / UTF-16 LE & BE BOM & LF/CRLF encoding invariance** (with strict surrogate validation), and 1-based line / byte-offset diagnostics.
   - Lossless `.aag` ↔ `.aig` transcoding including automatic topological sorting & canonical re-indexing of sparse/unordered `.aag` circuits.
 - **AIG Builder, Structural Hashing (`strash`), COI, Miter & BMC**:
   - `AigBuilder` with algebraic constant propagation, idempotence, complementarity, canonical operand ordering, and 2-input structural hashing deduplication.
   - Cone-of-Influence (`prune_coi`) compaction eliminating unreachable inputs, latches, and AND gates while remapping symbols.
   - Combinational equivalence miter (`build_miter`) and sequential Bounded Model Checking unrolling (`unroll_bmc`) respecting AIGER 1.9 latch resets and cumulative invariant constraints.
 - **64-Bit Bit-Parallel Simulation, Tseitin DIMACS CNF & Self-Contained DPLL SAT Verifier**:
-  - 64-bit `UInt64` word-parallel combinational evaluation (`simulate_comb_words`, exhaustive `truth_table`), multi-cycle sequential simulation (`simulate_seq`), and official HWMCC AIGER witness parsing & replay (`parse_aiger_witness`, `replay_witness`).
+  - 64-bit `UInt64` word-parallel combinational evaluation (`simulate_comb_words`, exhaustive `truth_table`), multi-cycle sequential simulation (`simulate_seq`, `init_latches_with_undef`), and official HWMCC AIGER witness export, parsing & fail-closed property-verified replay (`format_aiger_witness`, `parse_aiger_witness`, `replay_witness`, `replay_witness_bytes`, resolving `'x'` on fixed-reset latches per FMV `aigsim`).
   - Bijective Tseitin DIMACS CNF export (`to_dimacs_cnf`, `format_dimacs`) directly consumable by MoonBit SAT solvers (`moonbit-sat`, `pomegranate`, `quiescent`, `lrat-check`), plus a built-in 2-watched-literals DPLL SAT solver (`solve_cnf`) powering self-contained `check_combinational_equiv` and `check_bmc`.
 - **Independent 6-Gate Audit Certificate, Diff & Offline Visualization**:
-  - `audit_aig` independently checks structure/acyclicity, binary `.aig` idempotence, ASCII `.aag` parity, `strash` equivalence, `prune_coi` equivalence, and Tseitin CNF soundness + single-gate flip tightness with FIPS 180-4 SHA-256 canonical fingerprints.
-  - Pure-MoonBit layered SVG DAG renderer (`render_dag_svg`, with standard hardware inversion bubbles) and zero-external-link offline HTML5 report generator (`render_html_report`).
+  - `audit_aig` independently checks structure/acyclicity, binary `.aig` idempotence, ASCII `.aag` parity, `strash` & `prune_coi` equivalence across all 5 AIGER 1.9 observables (`O/B/C/J/F`) and both `ResetUndef` polarities, and 100% single-gate Tseitin CNF tightness with FIPS 180-4 SHA-256 canonical fingerprints.
+  - Pure-MoonBit layered SVG DAG renderer (`render_dag_svg`, covering `PI`, `Latch [0/1/?]`, `AND`, `O`, `B`, `C`, `J`, `F`, `D(L)` with standard hardware inversion bubbles) and zero-external-link offline HTML5 report generator (`render_html_report`).
 
 ## Repository Layout
 
@@ -34,7 +34,7 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 
 ## Quick Start (Local Development & Verification)
 
-> **Install from `mooncakes.io`**: Published live at [`https://mooncakes.io/docs/3070815051/aiger`](https://mooncakes.io/docs/3070815051/aiger) — install with `moon add 3070815051/aiger@0.1.0` (verified green on GitHub Actions CI Run `52322541533`).
+> **Registry package**: [`https://mooncakes.io/docs/3070815051/aiger`](https://mooncakes.io/docs/3070815051/aiger) (`v0.2.0` release pending live publication after CI verification).
 
 ```bash
 # Format, interface snapshot, and strict typecheck across all targets
@@ -42,7 +42,7 @@ moon fmt --check
 moon info --target wasm-gc
 moon check --target all --deny-warn
 
-# Run full test suite (34 tests incl. README.mbt.md doc-tests) on JS, Wasm-GC, and Native
+# Run full test suite (42 tests incl. README.mbt.md doc-tests) on JS, Wasm-GC, and Native
 moon test --target js --deny-warn
 moon test --target wasm-gc --deny-warn
 moon test --target native --deny-warn
@@ -74,9 +74,10 @@ node tools/aiger.cjs convert --format aig --out out.aig --exclusive examples/tra
 node tools/aiger.cjs miter examples/adder4_ripple.aig examples/adder4_cla.aig     # exit 0 (EQUIVALENT)
 node tools/aiger.cjs miter examples/adder4_ripple.aig examples/adder4_buggy.aig   # exit 3 (NOT EQUIVALENT + 9-bit CEX)
 
-# Sequential Bounded Model Checking (AIGER 1.9 safety + constraints)
+# Sequential Bounded Model Checking (AIGER 1.9 safety + constraints) & HWMCC witness replay
 node tools/aiger.cjs bmc --steps 8 examples/traffic_light_19.aig                  # exit 0 (SAFE)
-node tools/aiger.cjs bmc --steps 6 examples/counter3_bad5.aag                     # exit 3 (CEX at step 5)
+node tools/aiger.cjs bmc --steps 6 examples/counter3_bad5.aag                     # exit 3 (CEX at step 5 + witness_text)
+node tools/aiger.cjs replay examples/counter3_bad5.aag witness.txt                # exit 0 (valid HWMCC witness)
 
 # Export Tseitin DIMACS CNF for downstream SAT solvers
 node tools/aiger.cjs cnf --assert output0 --out ha.cnf examples/half_adder.aig

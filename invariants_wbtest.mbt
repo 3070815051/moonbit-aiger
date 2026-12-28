@@ -42,6 +42,19 @@ test "wb strict UTF-8 encode/decode round-trip across 1/2/3/4-byte scalar values
 }
 
 ///|
+test "wb strict UTF-16 LE/BE supplementary scalar round-trip and surrogate rejection" {
+  // Encode "A\u{1F680}" (ASCII + supplementary plane U+1F680 -> surrogate pair D83D DE80)
+  let u16_le = b"\xFF\xFE\x41\x00\x3D\xD8\x80\xDE"
+  let u16_be = b"\xFE\xFF\x00\x41\xD8\x3D\xDE\x80"
+  assert_eq(decode_text_bytes_strict(u16_le).unwrap(), "A\u{1F680}")
+  assert_eq(decode_text_bytes_strict(u16_be).unwrap(), "A\u{1F680}")
+  // Truncated high surrogate at EOF rejected fail-closed
+  assert_true(
+    decode_text_bytes_strict(b"\xFF\xFE\x3D\xD8") is Err(InvalidUtf8(_, _)),
+  )
+}
+
+///|
 test "wb DPLL 2WL solver handles empty clauses, tautologies, and PHP(3,2) UNSAT" {
   // Empty clause -> UNSAT
   let cnf_empty : DimacsCnf = {

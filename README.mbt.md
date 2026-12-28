@@ -60,8 +60,9 @@ test "readme sequential bmc and witness replay" {
   assert_eq(bmc.failing_step, Some(5))
   assert_true(bmc.witness_replayed_ok)
 
-  // Replay official HWMCC AIGER witness format directly
-  let trace = @aiger.replay_witness(cnt, "1\nb0\n000\n1\n1\n1\n1\n1\n0\n.\n").unwrap()
+  // Format and replay official HWMCC AIGER witness directly
+  let exported = @aiger.format_aiger_witness(bmc).unwrap()
+  let trace = @aiger.replay_witness(cnt, exported).unwrap()
   assert_true(trace.valid_witness)
   assert_eq(trace.first_bad_cycle, Some(5))
 }

@@ -596,17 +596,10 @@ pub fn parse_ascii(text : String) -> Result[Aig, AigerError] {
 }
 
 ///|
-/// Parse an AIGER ASCII (`.aag`) file from raw UTF-8 bytes (rejecting invalid UTF-8 fail-closed).
+/// Parse an AIGER ASCII (`.aag`) file from raw bytes supporting UTF-8 (with optional BOM)
+/// and UTF-16 LE / UTF-16 BE BOM encodings fail-closed (rejecting malformed encodings/surrogates).
 pub fn parse_ascii_bytes(data : Bytes) -> Result[Aig, AigerError] {
-  let start = if data.length() >= 3 &&
-    data[0] == b'\xEF' &&
-    data[1] == b'\xBB' &&
-    data[2] == b'\xBF' {
-    3
-  } else {
-    0
-  }
-  match decode_utf8_strict(data, start, data.length()) {
+  match decode_text_bytes_strict(data) {
     Ok(text) => parse_ascii(text)
     Err(e) => Err(e)
   }

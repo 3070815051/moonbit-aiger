@@ -41,9 +41,13 @@ pub fn encode_binary(Aig) -> Result[Bytes, AigerError]
 
 pub fn eval_cnf(DimacsCnf, Array[Bool]) -> Bool
 
+pub fn format_aiger_witness(BmcResult) -> Result[String, AigerError]
+
 pub fn format_dimacs(DimacsCnf) -> String
 
 pub fn generate_circuit(String) -> Result[Aig, AigerError]
+
+pub fn init_latches_with_undef(Aig, Bool) -> Array[Bool]
 
 pub fn is_canonical_binary(Aig) -> Bool
 
@@ -92,6 +96,8 @@ pub fn render_dag_svg(Aig, title? : String, max_nodes? : Int32) -> Result[String
 pub fn render_html_report(Aig, AigerAuditCertificate, title? : String, max_nodes? : Int32) -> Result[String, AigerError]
 
 pub fn replay_witness(Aig, String) -> Result[SimTraceResult, AigerError]
+
+pub fn replay_witness_bytes(Aig, Bytes) -> Result[SimTraceResult, AigerError]
 
 pub fn sha256_hex(Bytes) -> String
 

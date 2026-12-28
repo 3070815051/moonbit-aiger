@@ -157,9 +157,10 @@ pub fn to_dimacs_cnf(
     " A=" +
     canon.ands.length().to_string(),
   )
+  let sym_map = build_symbol_map(canon)
   for i in 0..<canon.inputs.length() {
     let v = canon.inputs[i] >> 1
-    let sym = match canon.symbol_for(SymInput, i) {
+    let sym = match lookup_symbol(sym_map, SymInput, i) {
       Some(name) => " (" + name + ")"
       None => ""
     }
@@ -605,57 +606,101 @@ pub fn check_bmc(
       if lit == LIT_FALSE {
         continue
       }
-      let cnf = match to_dimacs_cnf(unroll.miter, assert_outputs=[out_idx]) {
-        Ok(c) => c
-        Err(e) => return Err(e)
-      }
-      match solve_cnf(cnf, max_decisions~) {
-        Unsat => continue
-        Sat(model) => {
-          let init_latches = default_init_latches(aig)
-          for u in 0..<n_undef {
-            let l_idx = unroll.undef_latch_indices[u]
-            let dvar = (unroll.miter.inputs[u] >> 1) + 1
-            init_latches[l_idx] = model[dvar]
+      let init_latches = default_init_latches(aig)
+      let input_cycles : Array[Array[Bool]] = Array::makei(t + 1, fn(_) {
+        Array::make(ni, false)
+      })
+      let mut found_cex = false
+      if lit == LIT_TRUE {
+        found_cex = true
+      } else {
+        // Slice single target cone and apply COI compaction so future timeframes are pruned
+        let target_slice : Aig = {
+          maxvar: unroll.miter.maxvar,
+          inputs: unroll.miter.inputs,
+          latches: [],
+          outputs: [lit],
+          bad: [],
+          constraints: [],
+          justice: [],
+          fairness: [],
+          ands: unroll.miter.ands,
+          symbols: [],
+          comments: [],
+        }
+        let coi = match prune_coi(target_slice, include_outputs=true) {
+          Ok(c) => c
+          Err(e) => return Err(e)
+        }
+        let cnf = match to_dimacs_cnf(coi.aig, assert_outputs=[0]) {
+          Ok(c) => c
+          Err(e) => return Err(e)
+        }
+        match solve_cnf(cnf, max_decisions~) {
+          Unsat => continue
+          Sat(model) => {
+            for k in 0..<coi.kept_input_indices.length() {
+              let orig_in_pos = coi.kept_input_indices[k]
+              let dvar = (coi.aig.inputs[k] >> 1) + 1
+              let bit = model[dvar]
+              if orig_in_pos < n_undef {
+                let l_idx = unroll.undef_latch_indices[orig_in_pos]
+                init_latches[l_idx] = bit
+              } else {
+                let rel = orig_in_pos - n_undef
+                let step = rel / ni
+                let in_i = rel % ni
+                if step <= t {
+                  input_cycles[step][in_i] = bit
+                }
+              }
+            }
+            found_cex = true
           }
-          let input_cycles : Array[Array[Bool]] = []
-          for step in 0..<=t {
-            let row = Array::makei(ni, fn(i) {
-              let in_pos = n_undef + step * ni + i
-              let dvar = (unroll.miter.inputs[in_pos] >> 1) + 1
-              model[dvar]
-            })
-            input_cycles.push(row)
-          }
-          // Independent trace replay verification (fail-closed)
-          let replay = match simulate_seq(aig, init_latches, input_cycles) {
-            Ok(r) => r
-            Err(e) => return Err(e)
-          }
-          if !replay.valid_witness || replay.first_bad_cycle != Some(t) {
+          Unknown(reason) =>
             return Err(
               AuditFailed(
-                "BMC counterexample failed independent sequential trace replay at step " +
-                t.to_string(),
+                "BMC inconclusive at step " + t.to_string() + ": " + reason,
               ),
             )
-          }
-          return Ok({
-            safe_up_to: t,
-            counterexample_found: true,
-            failing_step: Some(t),
-            failing_bad_index: Some(b_idx),
-            init_latches,
-            input_cycles,
-            witness_replayed_ok: true,
-          })
         }
-        Unknown(reason) =>
+      }
+      if found_cex {
+        // Independent trace replay verification (fail-closed on exact (t, b_idx) & constraints)
+        let replay = match simulate_seq(aig, init_latches, input_cycles) {
+          Ok(r) => r
+          Err(e) => return Err(e)
+        }
+        let mut target_bad_hit = false
+        for hit in replay.bad_hits {
+          if hit.0 == t && hit.1 == b_idx {
+            target_bad_hit = true
+            break
+          }
+        }
+        if !replay.valid_witness ||
+          replay.constraint_violated_at != None ||
+          replay.first_bad_cycle != Some(t) ||
+          !target_bad_hit {
           return Err(
             AuditFailed(
-              "BMC inconclusive at step " + t.to_string() + ": " + reason,
+              "BMC counterexample failed independent sequential trace replay at step " +
+              t.to_string() +
+              " for bad[" +
+              b_idx.to_string() +
+              "]",
             ),
           )
+        }
+        return Ok({
+          safe_up_to: t,
+          counterexample_found: true,
+          failing_step: Some(t),
+          failing_bad_index: Some(b_idx),
+          init_latches,
+          input_cycles,
+          witness_replayed_ok: true,
+        })
       }
     }
   }

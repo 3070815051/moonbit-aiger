@@ -87,6 +87,8 @@ test "pure MoonBit SVG DAG and offline HTML audit report render cleanly" {
   assert_true(svg.contains("class=\"bubble\""))
   assert_true(svg.contains("BAD:mutex_violation"))
   assert_true(svg.contains("C:no_sensor_fault"))
+  assert_true(svg.contains("J:ns_liveness"))
+  assert_true(svg.contains("F:fair_req_ns"))
   assert_true(svg.has_suffix("</svg>\n"))
 
   let html = @aiger.render_html_report(fsm, cert, title="AIGER Report").unwrap()
@@ -98,4 +100,37 @@ test "pure MoonBit SVG DAG and offline HTML audit report render cleanly" {
   assert_true(!html.contains("href=\"http"))
   assert_true(!html.contains("src=\"http"))
   assert_true(!html.contains("https://"))
+}
+
+///|
+test "diff_aigs detects AIGER 1.9 reset, bad, and fairness divergence and audits >32-gate CLA" {
+  // Audit 8-bit CLA (> 100 AND gates) verifying 100% gate Tseitin tightness
+  let cla8 = @aiger.make_carry_lookahead_adder(8).unwrap()
+  assert_true(cla8.ands.length() > 100)
+  let cert8 = @aiger.audit_aig(cla8, sim_samples=16).unwrap()
+  assert_true(cert8.certified)
+  assert_true(cert8.tseitin_cnf_verified)
+
+  // Two combinational circuits with identical outputs but different bad properties
+  let b1 = @aiger.AigBuilder::new()
+  let x1 = b1.add_input(name="x")
+  let _ = b1.add_output(x1, name="o")
+  let _ = b1.add_bad(x1, name="b")
+  let c1 = b1.build().unwrap()
+
+  let b2 = @aiger.AigBuilder::new()
+  let x2 = b2.add_input(name="x")
+  let _ = b2.add_output(x2, name="o")
+  let _ = b2.add_bad(@aiger.lit_not(x2), name="b")
+  let c2 = b2.build().unwrap()
+
+  let d_bad = @aiger.diff_aigs(c1, c2).unwrap()
+  assert_true(!d_bad.semantically_equivalent)
+
+  // Two sequential circuits differing ONLY in latch reset value (ResetZero vs ResetOne)
+  let s1 = @aiger.parse_ascii("aag 1 0 1 1 0\n2 2 0\n2\n").unwrap()
+  let s2 = @aiger.parse_ascii("aag 1 0 1 1 0\n2 2 1\n2\n").unwrap()
+  let d_rst = @aiger.diff_aigs(s1, s2).unwrap()
+  assert_true(!d_rst.semantically_equivalent)
+  assert_eq(d_rst.equiv_method, "INTERFACE_MISMATCH")
 }

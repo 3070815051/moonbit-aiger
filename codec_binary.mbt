@@ -419,9 +419,22 @@ pub fn encode_binary(aig : Aig) -> Result[Bytes, AigerError] {
 }
 
 ///|
-/// Auto-detect AIGER format (`.aag` ASCII or `.aig` Binary) from raw bytes and parse strictly.
+/// Auto-detect AIGER format (`.aag` ASCII in UTF-8/UTF-8-BOM/UTF-16-LE/BE-BOM or `.aig` Binary)
+/// from raw bytes and parse strictly fail-closed.
 pub fn parse_aiger(data : Bytes) -> Result[(AigerFormat, Aig), AigerError] {
-  let start = if data.length() >= 3 &&
+  let n = data.length()
+  // Check UTF-16 LE / BE BOM ASCII `.aag`
+  if n >= 2 &&
+    (
+      (data[0] == b'\xFF' && data[1] == b'\xFE') ||
+      (data[0] == b'\xFE' && data[1] == b'\xFF')
+    ) {
+    match parse_ascii_bytes(data) {
+      Ok(aig) => return Ok((Ascii, aig))
+      Err(e) => return Err(e)
+    }
+  }
+  let start = if n >= 3 &&
     data[0] == b'\xEF' &&
     data[1] == b'\xBB' &&
     data[2] == b'\xBF' {
@@ -429,7 +442,7 @@ pub fn parse_aiger(data : Bytes) -> Result[(AigerFormat, Aig), AigerError] {
   } else {
     0
   }
-  if data.length() - start < 4 {
+  if n - start < 4 {
     return Err(InvalidHeader(0, "input shorter than 4-byte AIGER header magic"))
   }
   let b0 = data[start]

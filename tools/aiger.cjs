@@ -17,6 +17,7 @@ Usage:
   node tools/aiger.cjs cnf [--assert <none|output0|bad0|bad0_constrained>] [--out <file> [--exclusive]] <input|-> [output.cnf]
   node tools/aiger.cjs miter [--max-decisions <n>] [--out <file> [--exclusive]] <circuit_a> <circuit_b>
   node tools/aiger.cjs bmc [--steps <k>] [--max-decisions <n>] [--out <file> [--exclusive]] <input|->
+  node tools/aiger.cjs replay [--out <file> [--exclusive]] <circuit.aig|aag> <witness.txt|->
   node tools/aiger.cjs audit [--samples <n>] [--out <file> [--exclusive]] <input|->
   node tools/aiger.cjs diff [--out <file> [--exclusive]] <circuit_a> <circuit_b>
   node tools/aiger.cjs gen [--format <aig|aag>] [--out <file> [--exclusive]] <circuit_name> [output]
@@ -442,6 +443,36 @@ function main() {
       : payload.bmc.counterexample_found
       ? 3
       : 0;
+    emitJsonResult(payload, opts.out, opts.exclusive, code);
+    return;
+  }
+
+  if (cmd === "replay") {
+    let circuitPath;
+    let witnessPath;
+    if (opts.stdin) {
+      if (positional.length !== 1) {
+        console.error("Usage: replay --stdin [--out <file>] <circuit.aig|aag>");
+        process.exit(2);
+      }
+      circuitPath = positional[0];
+      witnessPath = "-";
+    } else {
+      if (positional.length !== 2) {
+        console.error("Usage: replay [--out <file>] <circuit.aig|aag> <witness.txt|->");
+        process.exit(2);
+      }
+      circuitPath = positional[0];
+      witnessPath = positional[1];
+    }
+    const rawAig = readBinaryInput(circuitPath);
+    const rawWit = readBinaryInput(witnessPath);
+    const payload = JSON.parse(core.replay_witness_json(rawAig, rawWit));
+    const code = !payload.ok
+      ? 2
+      : payload.trace.valid_witness
+      ? 0
+      : 3;
     emitJsonResult(payload, opts.out, opts.exclusive, code);
     return;
   }

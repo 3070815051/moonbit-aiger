@@ -147,3 +147,47 @@ test "empty trivial constant circuits (M=0) round-trip in both formats" {
   let sim = @aiger.simulate_comb_single(parsed_bin, []).unwrap()
   assert_eq(sim.outputs, [false, true])
 }
+
+///|
+test "UTF-16 LE BOM and UTF-16 BE BOM ASCII .aag match UTF-8 LF byte-for-byte" {
+  let fsm = @aiger.make_traffic_light_fsm()
+  let aag_txt = @aiger.encode_ascii(fsm).unwrap()
+  let expected_bin = @aiger.encode_binary(fsm).unwrap()
+
+  // Encode ASCII text as UTF-16 LE with BOM (FF FE) and UTF-16 BE with BOM (FE FF)
+  let le_arr : Array[Byte] = [b'\xFF', b'\xFE']
+  let be_arr : Array[Byte] = [b'\xFE', b'\xFF']
+  for ch in aag_txt {
+    let cp = ch.to_int()
+    le_arr.push((cp & 0xFF).to_byte())
+    le_arr.push(((cp >> 8) & 0xFF).to_byte())
+    be_arr.push(((cp >> 8) & 0xFF).to_byte())
+    be_arr.push((cp & 0xFF).to_byte())
+  }
+  let utf16le = Bytes::from_array(le_arr)
+  let utf16be = Bytes::from_array(be_arr)
+
+  let a_le = @aiger.parse_ascii_bytes(utf16le).unwrap()
+  let a_be = @aiger.parse_ascii_bytes(utf16be).unwrap()
+  let (fmt_le, auto_le) = @aiger.parse_aiger(utf16le).unwrap()
+  let (fmt_be, auto_be) = @aiger.parse_aiger(utf16be).unwrap()
+  assert_eq(fmt_le, @aiger.Ascii)
+  assert_eq(fmt_be, @aiger.Ascii)
+  assert_eq(a_le, fsm)
+  assert_eq(a_be, fsm)
+  assert_eq(auto_le, fsm)
+  assert_eq(auto_be, fsm)
+  assert_eq(@aiger.encode_binary(auto_le).unwrap(), expected_bin)
+  assert_eq(@aiger.encode_binary(auto_be).unwrap(), expected_bin)
+}
+
+///|
+test "AIGER 1.9 empty justice set (size 0) and explicit trailing zero header fields round-trip" {
+  let aag = "aag 1 1 0 1 0 0 0 1 0\n2\n2\n0\nj0 empty_justice\n"
+  let parsed = @aiger.parse_ascii(aag).unwrap()
+  assert_eq(parsed.justice.length(), 1)
+  assert_eq(parsed.justice[0].length(), 0)
+  let bin = @aiger.encode_binary(parsed).unwrap()
+  let reparsed = @aiger.parse_binary(bin).unwrap()
+  assert_eq(reparsed, parsed)
+}

@@ -6,7 +6,7 @@
 
 **`moonbit-aiger` — 纯 MoonBit AIGER 1.0 & 1.9 与非门反相图（And-Inverter Graph）全规范编解码、逻辑优化与形式化验证工具库**
 
-- **模块名与版本**：`3070815051/aiger`（版本 `0.1.0`）
+- **模块名与版本**：`3070815051/aiger`（版本 `0.2.0`）
 - **目标协议/上游参考**：Armin Biere（林茨约翰·开普勒大学 FMV 研究所）提出的硬件模型检测大赛（HWMCC）标准 **AIGER 1.0 & 1.9** 规范及 `fmv/aiger` 工具集（上游采用 MIT 许可证）
 
 ---
@@ -23,7 +23,7 @@
 
 ### 3.1 所属方向与通用抽象
 
-本项目属于 **EDA 硬件逻辑综合、形式化验证与工业交换标准基础库**方向。AIGER（And-Inverter Graph）是全球硬件模型检测竞赛（HWMCC）、逻辑综合引擎（ABC/Yosys）与 SAT/SMT 硬件验证流水线的通用位级中间表示（IR）。本库不绑定单一特定电路或玩具案例，而是以标准 AIGER 1.0 & 1.9 语义模型（`Aig`、`AigLatch`、`AigAnd`、`AigBuilder`、`DimacsCnf`、`AigerAuditCertificate`）为核心，支持任意合法组合与时序数字电路的解析、规范化转码、结构化简、位并行仿真、SAT 形式化证明与可视化诊断。
+本项目属于 **EDA 硬件逻辑综合、形式化验证、位级布尔 DAG 优化与工业交换标准基础库**方向。AIGER（And-Inverter Graph）是全球硬件模型检测竞赛（HWMCC）、逻辑综合引擎（ABC/Yosys）与 SAT/SMT 硬件验证流水线的通用位级中间表示（IR）。本库不绑定单一特定电路或窄众玩具案例，而是向更广泛的 MoonBit / Wasm-GC / JS / Native 开发者提供可复用公共原语（`Aig`、`AigLatch`、`AigAnd`、`AigBuilder`、`DimacsCnf`、`AigerAuditCertificate`），跨场景支撑 **数字 IC/FPGA 形式等价性与时序 BMC 验证、编译器位级/窥孔布尔表达式等价证明、零后端依赖的浏览器 Wasm-GC 电路可视化教学工作台，以及 CI 自动化逻辑回归门禁与下游 SAT 求解器桥接**。
 
 仓库内置 10 个完全原创的 Apache-2.0 硬件基准电路（`circuits.mbt` 及 `examples/` 目录下的 `.aag`/`.aig` 样例，包括 `half_adder`、`full_adder`、`adder4_ripple`、`adder4_cla`、`adder4_buggy`、`adder8_ripple`、`adder8_cla`、`comparator4`、`counter3_bad5`、`traffic_light_19`），并在离线验证脚本 `verification/verify_oracle.py` 中额外引入 20 组随机生成的非拓扑稀疏 `.aag` 与宽位 LEB128 电路进行跨引擎一致性对照。
 
@@ -41,9 +41,9 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 | 相邻 Mooncakes 生态包 | 已有定位与核心能力 | 与 `moonbit-aiger` 的差异 | 具体生态衔接与协作方式 |
 | --- | --- | --- | --- |
 | `yzfyzf12345678/moonbit-rtl@0.1.5`、`dtzrttp/moonbit-rtl@0.2.5` | Verilog RTL 语法解析与静态检查（AST/Lint 层） | 不包含位级与非门图（AIG）逻辑综合表示、`.aig`/`.aag` 二进制交换或形式化等价性验证 | 作为上游 RTL 前端：RTL 综合降级为位级门网表后可直接通过 `AigBuilder` 构造标准 `.aig` 并运行 `strash`、`prune_coi` 与等效性证明 |
-| `shangwuxi/moonbtor@0.3.2` | 字级（Word-Level）BTOR2 状态转移模型 | 面向位向量字级建模；AIGER 是与其互补的 HWMCC 位级（Bit-Blasted）国际标准格式 | 字级模型经位爆破（Bit-Blasting）后可无缝落地为 `3070815051/aiger` 的标准 `.aig`（含 `B/C/J/F` 安全/约束/活锁属性）进行位级 BMC 与仿真验证 |
+| `shangwuxi/moonbtor@0.3.9` | 字级（Word-Level）BTOR2 状态转移模型 | 面向位向量字级建模；AIGER 是与其互补的 HWMCC 位级（Bit-Blasted）国际标准格式 | 字级模型经位爆破（Bit-Blasting）后可无缝落地为 `3070815051/aiger` 的标准 `.aig`（含 `B/C/J/F` 安全/约束/活锁属性）进行位级 BMC 与仿真验证 |
 | `oyjh0381/moonbdd@0.1.0` | ROBDD（有序二叉决策图）符号布尔引擎 | BDD 对乘法器等电路易发生指数级节点爆炸；AIG 在电路规模上保持线性增长并可直接转码为 CNF | 可互为交叉验证：中小规模组合电路可用 `moonbdd` 构建规范 BDD，大规模电路通过 `moonbit-aiger` 保持线性 AIG 规模并交由 SAT 求解 |
-| `2227057182/moonbit-sat@0.7.17`、`soehi/quiescent`、`moonbit-community/pomegranate@0.1.0`、`clbbbb/lrat-check@0.2.0` | CDCL SAT 求解器与 DRAT/LRAT 证明检验器 | 输入层为纯合取范式（CNF/DIMACS），不提供电路网表解析、结构哈希、影响锥裁剪或 Miter/BMC 展开 | **直接下游消费者**：`moonbit-aiger` 将硬件等价性 Miter 与时序 BMC 展开经 `to_dimacs_cnf` / `format_dimacs` 导出标准 DIMACS CNF（带精确 `aiger_var -> dimacs_var` 双射映射注释），可直接喂入 `moonbit-sat`、`pomegranate`、`quiescent` 求解并配合 `lrat-check` 验证 UNSAT 证明 |
+| `2227057182/moonbit-sat@0.7.17`、`soehi/quiescent@0.9.2`、`moonbit-community/pomegranate@0.1.0`、`clbbbb/lrat-check@0.2.0` | CDCL SAT 求解器与 DRAT/LRAT 证明检验器 | 输入层为纯合取范式（CNF/DIMACS），不提供电路网表解析、结构哈希、影响锥裁剪或 Miter/BMC 展开 | **直接下游消费者**：`moonbit-aiger` 将硬件等价性 Miter 与时序 BMC 展开经 `to_dimacs_cnf` / `format_dimacs` 导出标准 DIMACS CNF（带精确 `aiger_var -> dimacs_var` 双射映射注释），可直接喂入 `moonbit-sat`、`pomegranate`、`quiescent` 求解并配合 `lrat-check` 验证 UNSAT 证明 |
 
 ---
 
@@ -68,7 +68,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
   node tools/aiger.cjs bmc --steps 6 examples/counter3_bad5.aag
   node tools/aiger.cjs bmc --steps 8 examples/traffic_light_19.aig
   ```
-  - 3-bit 使能计数器 `counter3_bad5`：`--steps 5` 返回安全（退出码 `0`）；`--steps 6` 返回退出码 `3`，精确捕获 `failing_step: 5`（`init_latches: [false, false, false]`，连续 5 拍使能到达状态 `5`），并经 `simulate_seq` 独立重放验证 `witness_replayed_ok: true`；同时支持 `replay_witness` 直接解析 HWMCC 文本见证（`1\nb0\n000\n...\n.\n`）。
+  - 3-bit 使能计数器 `counter3_bad5`：`--steps 5` 返回安全（退出码 `0`）；`--steps 6` 返回退出码 `3`，精确捕获 `failing_step: 5`（`init_latches: [false, false, false]`，连续 5 拍使能到达状态 `5`），自动导出规范 HWMCC `witness_text`（`format_aiger_witness`），经 `simulate_seq` 与 `node tools/aiger.cjs replay` 独立重放验证 `witness_replayed_ok: true` / `valid_witness: true`（并遵循 FMV `aigsim` 规范校验属性标签及解析固定复位锁存器的 `'x'` 占位位）。
   - 全特性 AIGER 1.9 交通灯互斥仲裁器 `traffic_light_19`（含 `ResetOne` / `ResetZero` / `ResetUndef` 三种锁存器及 `B=1, C=1, J=1, F=1`）：在环境约束 `no_sensor_fault` 下 8 拍内互斥安全（退出码 `0`）；若移除约束 `C`，则在 `t = 1` 拍即检出双绿灯冲突反例。
 
 ### 场景 3：SAT 求解器生态桥接、CI 自动化门禁审计与离线可视化报告
@@ -82,7 +82,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
   ```
   - `cnf` 导出符合标准 `p cnf <vars> <clauses>` 格式的 Tseitin 编码及输入变量映射注释；
   - `audit` 执行 6 项独立失败关闭检验，输出 `certified: true` 与规范 `.aig` SHA-256 指纹（`12556e5c50294d5b...`）；
-  - `render-svg`（`6,115 B`）与 `render-html`（`10,693 B`）完全离线运行，清晰标注输入/锁存器复位徽章/与门层级/坏态/约束以及带红圈反相气泡的贝塞尔连线。
+  - `render-svg`（`6,544 B`）与 `render-html`（`11,122 B`）完全离线运行，清晰标注输入/锁存器复位徽章/与门层级/输出/坏态/约束/活性 `J`/公平性 `F` 以及带红圈反相气泡的贝塞尔连线。
 
 ---
 
@@ -93,26 +93,27 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 | 模块文件 | 核心公开 API / 工具 | 规范覆盖与实现细节 |
 | --- | --- | --- |
 | `types.mbt`、`validate.mbt` | `Aig`、`AigLatch`、`AigAnd`、`LatchReset`、`AigerError`、`validate_aig`、`is_canonical_binary`、`canonicalize`、`compute_logic_depth`、`compute_stats` | 完整 AIGER 1.0 & 1.9 数据模型；严格检查字面量范围、偶数 LHS 唯一性、未定义变量、锁存器复位合法性（`0`/`1`/`lhs`）、符号表越界/重复、迭代三色 DFS 组合环路检测、非拓扑稀疏 `.aag` 确定性拓扑重排规范化 |
-| `codec_ascii.mbt`、`codec_binary.mbt` | `parse_ascii`、`parse_ascii_bytes`、`encode_ascii`、`encode_ascii_bytes`、`parse_binary`、`encode_binary`、`parse_aiger`、`transcode_aiger` | `.aag` 与 `.aig` 完整双向无损编解码；支持 `M I L O A [B [C [J [F]]]]`、无符号 LEB128 变长差分编解码与严格 `lhs > rhs0 >= rhs1` 校验、UTF-8 BOM / CRLF / LF 一致性、非法 UTF-8 字节与截断/溢出 varint 失败关闭（附 1-based 行号或字节偏移） |
-| `builder.mbt`、`circuits.mbt` | `AigBuilder`（`mk_and`/`mk_or`/`mk_xor`/`mk_ite`/`mk_and_many`/`mk_or_many`）、`strash`、`prune_coi`、`build_miter`、`unroll_bmc`、`generate_circuit` | 2-输入结构哈希表 + 常量传播 + 幂等/互补化简 + 死门清扫；影响锥（COI）反向可达裁剪与符号索引重映射；组合 Miter 与时序 BMC 展开（严格处理 `ResetZero`/`ResetOne`/`ResetUndef` 及累积不变式约束） |
-| `simulate.mbt` | `simulate_comb_words`、`simulate_comb_single`、`truth_table`、`simulate_seq`、`parse_aiger_witness`、`replay_witness` | 64 位 `UInt64` 位并行组合仿真、$I \le 12$ 穷举真值表、多周期时序仿真（校验固定复位锁存器初值）、官方 HWMCC 见证格式解析与重放 |
-| `cnf.mbt` | `to_dimacs_cnf`、`format_dimacs`、`eval_cnf`、`solve_cnf`、`check_combinational_equiv`、`check_bmc` | 双射 Tseitin 3-子句编码（`aiger_var v -> dimacs_var v+1`，`[-1]` 固定常量 FALSE）；纯 MoonBit 2-Watched-Literals（2WL）DPLL SAT 求解器与反例独立仿真/重放复核 |
-| `audit.mbt`、`svg.mbt` | `sha256_hex`、`audit_aig`、`diff_aigs`、`render_dag_svg`、`render_html_report` | 纯 MoonBit FIPS 180-4 SHA-256；6 门失败关闭独立审计证书（结构/二进制幂等/ASCII 等价/strash 等价/COI 等价/Tseitin 满足性与单门翻转紧性）；结构与语义 `diff`；零外链分层 SVG DAG 与离线 HTML5 报告 |
-| `js/api.mbt`、`tools/aiger.cjs` | 13 个 CJS 导出与 `inspect` / `convert` / `strash` / `coi` / `simulate` / `cnf` / `miter` / `bmc` / `audit` / `diff` / `gen` / `render-svg` / `render-html` | 统一 `"schema": "moonbit.aiger.v1"` JSON 信封、`--stdin`/`-`、`--out --exclusive` 原子写盘（临时文件 + `fsync` + 硬链接）、确定性退出码 `0` / `2` / `3` |
+| `codec_ascii.mbt`、`codec_binary.mbt` | `parse_ascii`、`parse_ascii_bytes`、`encode_ascii`、`encode_ascii_bytes`、`parse_binary`、`encode_binary`、`parse_aiger`、`transcode_aiger` | `.aag` 与 `.aig` 完整双向无损编解码；支持 `M I L O A [B [C [J [F]]]]`（含空 Justice 集合与尾随显式 `0`）、无符号 LEB128 变长差分编解码与严格 `lhs > rhs0 >= rhs1` 校验、UTF-8 / UTF-8 BOM / **UTF-16 LE & BE BOM** / CRLF / LF 编码不变性、非法 UTF-8/UTF-16 代理项与截断/溢出 varint 失败关闭（附 1-based 行号或字节偏移） |
+| `builder.mbt`、`circuits.mbt` | `AigBuilder`（`mk_and`/`mk_or`/`mk_xor`/`mk_ite`/`mk_and_many`/`mk_or_many`）、`strash`、`prune_coi`、`build_miter`、`unroll_bmc`、`generate_circuit` | 2-输入结构哈希表 + 常量传播 + 幂等/互补化简 + 死门清扫；$O(N+S)$ 符号映射与影响锥（COI）反向可达裁剪（支持 `include_outputs` 控制）；组合 Miter 与时序 BMC 展开（严格处理 `ResetZero`/`ResetOne`/`ResetUndef` 及累积不变式约束） |
+| `simulate.mbt` | `simulate_comb_words`、`simulate_comb_single`、`truth_table`、`init_latches_with_undef`、`simulate_seq`、`parse_aiger_witness`、`format_aiger_witness`、`replay_witness`、`replay_witness_bytes` | 64 位 `UInt64` 位并行组合仿真、$I \le 12$ 穷举真值表、多周期时序仿真（校验固定复位锁存器初值）、官方 HWMCC 见证双向导出/解析与属性标签严苛重放（遵循 FMV `aigsim` `'x'` 复位解析，防止错报属性假阳性） |
+| `cnf.mbt` | `to_dimacs_cnf`、`format_dimacs`、`eval_cnf`、`solve_cnf`、`check_combinational_equiv`、`check_bmc` | 双射 Tseitin 3-子句编码（`aiger_var v -> dimacs_var v+1`，`[-1]` 固定常量 FALSE）；纯 MoonBit 2-Watched-Literals（2WL）DPLL SAT 求解器、逐拍 COI 裁剪 BMC 与反例独立仿真/重放复核 |
+| `audit.mbt`、`svg.mbt` | `sha256_hex`、`audit_aig`、`diff_aigs`、`render_dag_svg`、`render_html_report` | 纯 MoonBit FIPS 180-4 SHA-256；6 门失败关闭独立审计证书（结构/二进制幂等/ASCII 等价/`strash` 与 COI 全 `O/B/C/J/F` + 双 `ResetUndef` 极性等价/100% 全与门 $O(A)$ Tseitin 紧性）；覆盖全部 AIGER 1.9 观测项与复位模式的结构/语义 `diff`；零外链分层 SVG DAG（含 `J`/`F` 节点）与离线 HTML5 报告 |
+| `js/api.mbt`、`tools/aiger.cjs` | 14 个 CJS 导出与 `inspect` / `convert` / `strash` / `coi` / `simulate` / `cnf` / `miter` / `bmc` / `replay` / `audit` / `diff` / `gen` / `render-svg` / `render-html` | 统一 `"schema": "moonbit.aiger.v1"` JSON 信封、`--stdin`/`-`、`--out --exclusive` 原子写盘（临时文件 + `fsync` + 硬链接）、确定性退出码 `0` / `2` / `3` |
 | `cmd/*`、`examples/public_consumer/` | `cmd/main`、`cmd/bmc_demo`、`cmd/cnf_export`、`cmd/render_svg`、`examples/public_consumer/` | 4 个可运行 MoonBit 示例程序 + 独立外部消费工程（经 `tools/ci-public-consumer.py` 在 `moon work` 隔离工作区三后端实测） |
 
 ### 5.2 已实测验证指标与误差边界（详见 `VALIDATION.md`）
 
-- **三后端单元测试与文档测试**：`34 / 34` 全部通过（含 30 项核心/边界/白盒测试 + 4 项 `README.mbt.md` `mbt check` 可执行文档测试），在 `moonc v1.0.0-rc3+59b6157b9` 下的 `js`、`wasm-gc`、`native` 三后端均启用 `--deny-warn` 零警告通过，且所有核心库 `.mbt` 模块零 `unwrap()` 调用。
-- **三后端 Release 实测性能（`tools/bench_perf.py`，5 次中位数墙钟时间，含进程启动）**：
-  - `cmd/main`（4-bit RCA vs CLA SAT Miter 证明 + 缺陷反例 + 6 门审计）：`js` `143.95 ms`、`wasm-gc` `67.74 ms`、`native` `34.99 ms`；
-  - `cmd/bmc_demo`（3-bit 计数器第 5 拍 BMC 反例与见证重放 + AIGER 1.9 交通灯 8 拍安全验证 + 审计）：`js` `146.17 ms`、`wasm-gc` `69.84 ms`、`native` `27.31 ms`。
-- **独立 Python 3 对照预言机（`verification/verify_oracle.py`）**：
-  - 独立重写的 Python AIGER 1.0/1.9 二进制与 ASCII 编解码器对照 30 个电路（10 个内置基准 + 20 个随机稀疏非拓扑及宽位 LEB128 电路）：**0 字节差异（0-byte diff）**；
-  - 独立门级组合/时序仿真器对照 **2,168 个仿真向量**：**0 位误差（0 bit errors）**；
-  - 独立 DIMACS CNF 解析与求值器对照 **118 次全电路校验（含常量与全部内部与门逐位翻转紧性检查）**：**0 子句错误（0 clause errors）**；
+- **三后端单元测试与文档测试**：`42 / 42` 全部通过（含 38 项核心/边界/算法/审计/白盒测试 + 4 项 `README.mbt.md` `mbt check` 可执行文档测试），在 `moonc v1.0.0-rc3+59b6157b9` 下的 `js`、`wasm-gc`、`native` 三后端均启用 `--deny-warn` 零警告通过，且所有核心库 `.mbt` 模块零 `unwrap()` 调用（已纳入预言机自动检查）。
+- **三后端 Release 实测性能（`tools/bench_perf.py`，`v0.2.0` 5 次中位数墙钟时间，含进程启动）**：
+  - `cmd/main`（4-bit RCA vs CLA SAT Miter 证明 + 缺陷反例 + 100% 全门 6 门审计）：`js` `341.23 ms`、`wasm-gc` `127.49 ms`、`native` `61.22 ms`；
+  - `cmd/bmc_demo`（3-bit 计数器第 5 拍 BMC 反例与见证重放 + AIGER 1.9 交通灯 8 拍安全验证 + 双极性 `ResetUndef` 审计）：`js` `263.02 ms`、`wasm-gc` `124.10 ms`、`native` `47.94 ms`。
+- **独立 6 门 Python 3 对照预言机（`verification/verify_oracle.py`）**：
+  - 独立重写的 Python AIGER 1.0/1.9 二进制与 ASCII 编解码器对照 30 个电路（10 个内置基准 + 20 个随机稀疏非拓扑、`B/C/J/F` 全扩展及宽位 LEB128 电路）及 6 组 UTF-8 BOM/CRLF/UTF-16 LE & BE BOM 编码变体：**0 字节差异（0-byte diff）**；
+  - 独立门级组合与时序仿真器对照 **2,116 个向量（2,012 组组合真值表 + 104 拍完整时序轨迹，含 `counter3_bad5`、`traffic_light_19` 双 `ResetUndef` 极性及全部随机时序 AIGER 1.9 电路的 `O/B/C/J/F` 与 `next_latches`）**：**0 位误差（0 bit errors）**；
+  - 独立 DIMACS CNF 解析与求值器对照 **118 次全电路校验（含常量与 100% 全部内部与门逐位翻转紧性检查）**：**0 子句错误（0 clause errors）**；
+  - 独立 Python 验证 `strash`、`prune_coi`、SAT `miter` 反例（`adder4_ripple` vs `adder4_buggy`）以及 `bmc` + HWMCC `witness_text` `replay`（`counter3_bad5`）：**0 偏差**；
   - 4 个 `cmd/*` 示例程序在 `js` / `wasm-gc` / `native` 三后端标准输出：**0 字节差异**。
-- **CLI 契约与包归档防篡改门禁**：`tools/ci-consumers.py` **28 / 28** 真实子进程契约通过；`tools/ci-package.py` 验证 `moon package --list` 真实归档（含精确 OSI Apache-2.0 SHA-256 及 `NOTICE` 上游 MIT 归属）并成功拦截全部 **9 / 9** 对抗篡改包变体。
+- **CLI 契约与包归档防篡改门禁**：`tools/ci-consumers.py` **34 / 34** 真实子进程契约通过；`tools/ci-package.py` 验证 `moon package --list` 真实归档（`3070815051-aiger-0.2.0.zip`，含精确 OSI Apache-2.0 SHA-256 及 `NOTICE` 上游 MIT 归属）并成功拦截全部 **9 / 9** 对抗篡改包变体。
 
 ### 5.3 规范外非目标边界（Out-of-Spec Non-Goals）
 
@@ -145,7 +146,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.1.0`，`HEAD` 与 `origin/main` 完全同步）
-- **`mooncakes.io` 线上发布状态**：**已正式发布上线**（`HTTP 200`）——文档与包主页：`https://mooncakes.io/docs/3070815051/aiger`，外部项目可直接执行 `moon add 3070815051/aiger@0.1.0` 安装使用（包校验和 `928350590e786e9bc2debd814e52111383f95c4e73d6eb38628c19152e6381fa`）。
-- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **12 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、30 项核心测试、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 28 项契约及包门禁、11 步 CI 与独立 Python 预言机、文档与可执行文档测试、申报书同步、`moonc v1.0.0-rc3` 适配 + 核心库零 `unwrap()` 加固 + `tools/bench_perf.py` 基准同步、正式账号命名空间 `3070815051/aiger` 绑定，以及上线证据与绿灯 CI 回填）；GitHub Actions 全量 11 项门禁实测全绿（Run `52322541533`：`https://github.com/3070815051/moonbit-aiger/actions/runs/52322541533`）。
-- **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 11 项门禁**：`moonc >= 1.0.0-rc1` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端全量测试（含 `README.mbt.md`）、三后端 Release 构建、`moon package --list` + 9 组对抗篡改包拦截、28 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 5 门独立 Python 3 预言机验证。
+- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.0`，`HEAD` 与 `origin/main` 同步）
+- **`mooncakes.io` 线上发布状态**：`https://mooncakes.io/docs/3070815051/aiger`（`0.1.0` 已上线，`0.2.0` 待 GitHub Actions CI 绿灯后正式发布并回填 `0.2.0` 校验和与 CI 凭证）。
+- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **13 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、测试体系、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 34 项契约及包门禁、11 步 CI 与 6 门独立 Python 预言机、文档与可执行文档测试、申报书同步、`moonc v1.0.0-rc3` 适配 + 核心库零 `unwrap()` 加固、正式账号命名空间绑定、上线证据同步，以及 `v0.2.0` UTF-16/HWMCC 见证/全观测项审计与 6 门预言机深度加固）。
+- **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 11 项门禁**：`moonc >= 1.0.0-rc1` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端全量 42 项测试（含 `README.mbt.md`）、三后端 Release 构建、`moon package --list` + 9 组对抗篡改包拦截、34 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 6 门独立 Python 3 预言机验证。

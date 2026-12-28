@@ -186,3 +186,60 @@ test "AIGER 1.9 traffic light FSM mutex safety holds under invariant constraint"
   assert_eq(fail.failing_step, Some(1))
   assert_true(fail.witness_replayed_ok)
 }
+
+///|
+test "check_bmc -> format_aiger_witness -> replay_witness round-trip and combinational BMC" {
+  let cnt = @aiger.make_mod_counter_safety(3, 5).unwrap()
+  let safe5 = @aiger.check_bmc(cnt, 5).unwrap()
+  assert_true(
+    @aiger.format_aiger_witness(safe5) is Err(@aiger.InvalidArgument(_)),
+  )
+
+  let bmc = @aiger.check_bmc(cnt, 6).unwrap()
+  let witness_txt = @aiger.format_aiger_witness(bmc).unwrap()
+  assert_true(witness_txt.has_prefix("1\nb0\n000\n"))
+  assert_true(witness_txt.has_suffix(".\n"))
+  let rep = @aiger.replay_witness(cnt, witness_txt).unwrap()
+  assert_true(rep.valid_witness)
+  assert_eq(rep.first_bad_cycle, Some(5))
+
+  // UTF-16 LE BOM witness bytes also replay cleanly
+  let le_arr : Array[Byte] = [b'\xFF', b'\xFE']
+  for ch in witness_txt {
+    let cp = ch.to_int()
+    le_arr.push((cp & 0xFF).to_byte())
+    le_arr.push(((cp >> 8) & 0xFF).to_byte())
+  }
+  let rep_u16 = @aiger.replay_witness_bytes(cnt, Bytes::from_array(le_arr)).unwrap()
+  assert_true(rep_u16.valid_witness)
+  assert_eq(rep_u16.first_bad_cycle, Some(5))
+
+  // Combinational AIGER 1.9 circuit (L == 0, B == 1) with BMC
+  let b = @aiger.AigBuilder::new()
+  let a = b.add_input(name="a")
+  let c = b.add_input(name="c")
+  let _ = b.add_bad(b.mk_and(a, c), name="both_high")
+  let comb_bad = b.build().unwrap()
+  let comb_bmc = @aiger.check_bmc(comb_bad, 1).unwrap()
+  assert_true(comb_bmc.counterexample_found)
+  assert_eq(comb_bmc.failing_step, Some(0))
+  assert_true(comb_bmc.witness_replayed_ok)
+}
+
+///|
+test "prune_coi with include_outputs=false retains only AIGER 1.9 property cones" {
+  let b = @aiger.AigBuilder::new()
+  let x = b.add_input(name="x_prop")
+  let y = b.add_input(name="y_out_only")
+  let _ = b.add_output(y, name="out_only")
+  let _ = b.add_bad(x, name="bad_x")
+  let aig = b.build().unwrap()
+
+  let coi = @aiger.prune_coi(aig, include_outputs=false).unwrap()
+  assert_eq(coi.aig.outputs.length(), 0)
+  assert_eq(coi.aig.bad.length(), 1)
+  assert_eq(coi.aig.inputs.length(), 1)
+  assert_eq(coi.removed_inputs, 1)
+  assert_eq(coi.aig.symbol_for(@aiger.SymInput, 0), Some("x_prop"))
+  assert_eq(coi.aig.symbol_for(@aiger.SymBad, 0), Some("bad_x"))
+}

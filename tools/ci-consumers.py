@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Subprocess CLI contract test suite for `tools/aiger.cjs` (28 real subprocess contracts)."""
+"""Subprocess CLI contract test suite for `tools/aiger.cjs` (34 real subprocess contracts)."""
 
 from __future__ import annotations
 
@@ -176,8 +176,36 @@ def main() -> int:
         r_html = run_cli(["render-html", "--out", str(html_path), "--exclusive", str(EX / "traffic_light_19.aig")], cwd=sub_dir)
         svg_txt = svg_path.read_text(encoding="utf-8")
         html_txt = html_path.read_text(encoding="utf-8")
-        check("render-svg-nonascii-cwd", r_svg.returncode == 0 and svg_txt.startswith("<svg ") and "</svg>" in svg_txt)
+        check("render-svg-nonascii-cwd", r_svg.returncode == 0 and svg_txt.startswith("<svg ") and "</svg>" in svg_txt and "J:ns_liveness" in svg_txt and "F:fair_req_ns" in svg_txt)
         check("render-html-nonascii-cwd", r_html.returncode == 0 and html_txt.startswith("<!DOCTYPE html>") and "CERTIFIED PASS" in html_txt)
+
+        # 29-31. UTF-16 LE BOM & UTF-16 BE BOM encoding invariance + malformed UTF-16 fail-closed exit 2
+        aag_text = aag_bytes.decode("utf-8")
+        u16le_bytes = aag_text.encode("utf-16-le")
+        u16be_bytes = aag_text.encode("utf-16-be")
+        r_u16le = run_cli(["inspect", "-"], stdin_bytes=b"\xff\xfe" + u16le_bytes)
+        j_u16le = json.loads(r_u16le.stdout.decode("utf-8"))
+        check("inspect-utf16le-invariance", r_u16le.returncode == 0 and j_u16le["stats"]["sha256_canonical_aig"] == j["stats"]["sha256_canonical_aig"])
+
+        r_u16be = run_cli(["inspect", "-"], stdin_bytes=b"\xfe\xff" + u16be_bytes)
+        j_u16be = json.loads(r_u16be.stdout.decode("utf-8"))
+        check("inspect-utf16be-invariance", r_u16be.returncode == 0 and j_u16be["stats"]["sha256_canonical_aig"] == j["stats"]["sha256_canonical_aig"])
+
+        r_u16bad = run_cli(["inspect", "-"], stdin_bytes=b"\xff\xfe\x61\x00\x61")
+        check("invalid-utf16-exit2", r_u16bad.returncode == 2)
+
+        # 32. BMC witness_text round-trip via `replay --stdin` -> exit 0
+        wit_txt = jb2.get("witness_text")
+        check("bmc-emits-witness-and-replay-exit0", isinstance(wit_txt, str) and wit_txt.startswith("1\nb0\n"))
+        r_rep = run_cli(["replay", "--stdin", str(EX / "counter3_bad5.aag")], stdin_bytes=wit_txt.encode("utf-8"))
+        j_rep = json.loads(r_rep.stdout.decode("utf-8"))
+        check("replay-valid-witness-exit0", r_rep.returncode == 0 and j_rep["trace"]["valid_witness"] is True and j_rep["trace"]["first_bad_cycle"] == 5)
+
+        # 33. Replay non-firing witness -> exit 3 (and invalid tag -> exit 2)
+        r_rep_bad = run_cli(["replay", "--stdin", str(EX / "counter3_bad5.aag")], stdin_bytes=b"1\nb0\n000\n0\n0\n.\n")
+        j_rep_bad = json.loads(r_rep_bad.stdout.decode("utf-8"))
+        r_rep_err = run_cli(["replay", "--stdin", str(EX / "counter3_bad5.aag")], stdin_bytes=b"1\nbogus\n000\n0\n.\n")
+        check("replay-invalid-exit3-and-syntax-exit2", r_rep_bad.returncode == 3 and j_rep_bad["trace"]["valid_witness"] is False and r_rep_err.returncode == 2)
 
     print(f"PASS All {passed} Node.js CLI subprocess contracts verified for tools/aiger.cjs!")
     return 0

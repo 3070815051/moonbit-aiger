@@ -174,3 +174,73 @@ test "reject invalid miter/BMC/simulation arguments fail-closed" {
     is Err(@aiger.InvalidArgument(_)),
   )
 }
+
+///|
+test "reject malformed UTF-16 streams (odd length, unpaired high/low surrogates) fail-closed" {
+  // Odd byte count after UTF-16 LE BOM
+  let odd_le = b"\xFF\xFE\x61\x00\x61"
+  assert_true(@aiger.parse_ascii_bytes(odd_le) is Err(@aiger.InvalidUtf8(_, _)))
+  assert_true(@aiger.parse_aiger(odd_le) is Err(@aiger.InvalidUtf8(_, _)))
+  // Unpaired high surrogate 0xD800 in UTF-16 LE
+  let lone_hi = b"\xFF\xFE\x00\xD8\x61\x00"
+  assert_true(
+    @aiger.parse_ascii_bytes(lone_hi) is Err(@aiger.InvalidUtf8(_, _)),
+  )
+  // Unpaired low surrogate 0xDC00 in UTF-16 BE
+  let lone_lo = b"\xFE\xFF\xDC\x00"
+  assert_true(
+    @aiger.parse_ascii_bytes(lone_lo) is Err(@aiger.InvalidUtf8(_, _)),
+  )
+}
+
+///|
+test "HWMCC witness replay validates property tags, resolves x on fixed resets, and prevents false positives" {
+  let cnt = @aiger.make_mod_counter_safety(3, 5).unwrap()
+  // Malformed property tag rejected fail-closed
+  assert_true(
+    @aiger.parse_aiger_witness("1\ngarbage\n000\n1\n.\n")
+    is Err(@aiger.InvalidSyntax(2, _)),
+  )
+  // Out-of-range property index b1 when B == 1 rejected fail-closed
+  assert_true(
+    @aiger.replay_witness(cnt, "1\nb1\n000\n1\n.\n")
+    is Err(@aiger.InvalidArgument(_)),
+  )
+  // Two-bad-state circuit where only b0 fires; witness claiming b1 MUST NOT be marked valid!
+  let b = @aiger.AigBuilder::new()
+  let x = b.add_input(name="x")
+  let _ = b.add_bad(x, name="b0_fires")
+  let _ = b.add_bad(@aiger.LIT_FALSE, name="b1_never")
+  let two_bad = b.build().unwrap()
+  let wrong_claim = @aiger.replay_witness(two_bad, "1\nb1\n\n1\n.\n").unwrap()
+  assert_true(!wrong_claim.valid_witness)
+  let right_claim = @aiger.replay_witness(two_bad, "1\nb0\n\n1\n.\n").unwrap()
+  assert_true(right_claim.valid_witness)
+
+  // Normative FMV aigsim 'x' don't-care resolution on ResetOne latch!
+  let fsm = @aiger.make_traffic_light_fsm()
+  let unconstrained : @aiger.Aig = {
+    maxvar: fsm.maxvar,
+    inputs: fsm.inputs,
+    latches: fsm.latches,
+    outputs: fsm.outputs,
+    bad: fsm.bad,
+    constraints: [],
+    justice: fsm.justice,
+    fairness: fsm.fairness,
+    ands: fsm.ands,
+    symbols: [],
+    comments: [],
+  }
+  // 'xxx' resolves latch 0 (ResetOne) -> 1, latch 1 (ResetZero) -> 0, latch 2 (ResetUndef) -> 0
+  let x_replay = @aiger.replay_witness(
+    unconstrained, "1\nb0\nxxx\n001\n000\n.\n",
+  ).unwrap()
+  assert_true(x_replay.valid_witness)
+  assert_eq(x_replay.first_bad_cycle, Some(1))
+  // Explicit contradiction ('0' on ResetOne latch 0) STILL rejected fail-closed!
+  assert_true(
+    @aiger.replay_witness(unconstrained, "1\nb0\n000\n001\n000\n.\n")
+    is Err(@aiger.InvalidArgument(_)),
+  )
+}

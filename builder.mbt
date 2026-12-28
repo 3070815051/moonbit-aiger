@@ -429,13 +429,14 @@ pub fn strash(aig : Aig) -> Result[Aig, AigerError] {
     Err(e) => return Err(e)
   }
   let b = AigBuilder::new()
+  let sym_map = build_symbol_map(canon)
   let lit_map : FixedArray[Int32] = FixedArray::make(
     canon.maxvar + 1,
     LIT_FALSE,
   )
 
   for i in 0..<canon.inputs.length() {
-    let name = match canon.symbol_for(SymInput, i) {
+    let name = match lookup_symbol(sym_map, SymInput, i) {
       Some(s) => s
       None => ""
     }
@@ -444,7 +445,7 @@ pub fn strash(aig : Aig) -> Result[Aig, AigerError] {
   }
   for i in 0..<canon.latches.length() {
     let latch = canon.latches[i]
-    let name = match canon.symbol_for(SymLatch, i) {
+    let name = match lookup_symbol(sym_map, SymLatch, i) {
       Some(s) => s
       None => ""
     }
@@ -474,28 +475,28 @@ pub fn strash(aig : Aig) -> Result[Aig, AigerError] {
     }
   }
   for i in 0..<canon.outputs.length() {
-    let name = match canon.symbol_for(SymOutput, i) {
+    let name = match lookup_symbol(sym_map, SymOutput, i) {
       Some(s) => s
       None => ""
     }
     let _ = b.add_output(map_lit(canon.outputs[i]), name~)
   }
   for i in 0..<canon.bad.length() {
-    let name = match canon.symbol_for(SymBad, i) {
+    let name = match lookup_symbol(sym_map, SymBad, i) {
       Some(s) => s
       None => ""
     }
     let _ = b.add_bad(map_lit(canon.bad[i]), name~)
   }
   for i in 0..<canon.constraints.length() {
-    let name = match canon.symbol_for(SymConstraint, i) {
+    let name = match lookup_symbol(sym_map, SymConstraint, i) {
       Some(s) => s
       None => ""
     }
     let _ = b.add_constraint(map_lit(canon.constraints[i]), name~)
   }
   for i in 0..<canon.justice.length() {
-    let name = match canon.symbol_for(SymJustice, i) {
+    let name = match lookup_symbol(sym_map, SymJustice, i) {
       Some(s) => s
       None => ""
     }
@@ -506,7 +507,7 @@ pub fn strash(aig : Aig) -> Result[Aig, AigerError] {
     let _ = b.add_justice(mapped, name~)
   }
   for i in 0..<canon.fairness.length() {
-    let name = match canon.symbol_for(SymFairness, i) {
+    let name = match lookup_symbol(sym_map, SymFairness, i) {
       Some(s) => s
       None => ""
     }
@@ -584,6 +585,7 @@ pub fn prune_coi(
   let var_map : FixedArray[Int32] = FixedArray::make(nvars, 0)
   let mut next_v = 1
 
+  let sym_map = build_symbol_map(canon)
   let new_inputs : Array[Int32] = []
   let new_symbols : Array[AigSymbol] = []
   for i in 0..<ni {
@@ -594,7 +596,7 @@ pub fn prune_coi(
       var_map[old_v] = next_v
       new_inputs.push(next_v << 1)
       next_v = next_v + 1
-      match canon.symbol_for(SymInput, i) {
+      match lookup_symbol(sym_map, SymInput, i) {
         Some(name) =>
           new_symbols.push({ kind: SymInput, index: new_idx, name, })
         None => ()
@@ -611,7 +613,7 @@ pub fn prune_coi(
       new_latch_old_indices.push(i)
       var_map[old_v] = next_v
       next_v = next_v + 1
-      match canon.symbol_for(SymLatch, i) {
+      match lookup_symbol(sym_map, SymLatch, i) {
         Some(name) =>
           new_symbols.push({ kind: SymLatch, index: new_idx, name, })
         None => ()
@@ -657,7 +659,7 @@ pub fn prune_coi(
   if include_outputs {
     for i in 0..<canon.outputs.length() {
       new_outputs.push(remap(canon.outputs[i]))
-      match canon.symbol_for(SymOutput, i) {
+      match lookup_symbol(sym_map, SymOutput, i) {
         Some(name) => new_symbols.push({ kind: SymOutput, index: i, name, })
         None => ()
       }
@@ -666,7 +668,7 @@ pub fn prune_coi(
   let new_bad : Array[Int32] = []
   for i in 0..<canon.bad.length() {
     new_bad.push(remap(canon.bad[i]))
-    match canon.symbol_for(SymBad, i) {
+    match lookup_symbol(sym_map, SymBad, i) {
       Some(name) => new_symbols.push({ kind: SymBad, index: i, name, })
       None => ()
     }
@@ -674,7 +676,7 @@ pub fn prune_coi(
   let new_constraints : Array[Int32] = []
   for i in 0..<canon.constraints.length() {
     new_constraints.push(remap(canon.constraints[i]))
-    match canon.symbol_for(SymConstraint, i) {
+    match lookup_symbol(sym_map, SymConstraint, i) {
       Some(name) => new_symbols.push({ kind: SymConstraint, index: i, name, })
       None => ()
     }
@@ -686,7 +688,7 @@ pub fn prune_coi(
       mapped.push(remap(lit))
     }
     new_justice.push(mapped)
-    match canon.symbol_for(SymJustice, i) {
+    match lookup_symbol(sym_map, SymJustice, i) {
       Some(name) => new_symbols.push({ kind: SymJustice, index: i, name, })
       None => ()
     }
@@ -694,7 +696,7 @@ pub fn prune_coi(
   let new_fairness : Array[Int32] = []
   for i in 0..<canon.fairness.length() {
     new_fairness.push(remap(canon.fairness[i]))
-    match canon.symbol_for(SymFairness, i) {
+    match lookup_symbol(sym_map, SymFairness, i) {
       Some(name) => new_symbols.push({ kind: SymFairness, index: i, name, })
       None => ()
     }
@@ -779,13 +781,15 @@ pub fn build_miter(a : Aig, b : Aig) -> Result[Aig, AigerError] {
   }
 
   let builder = AigBuilder::new()
+  let sym_a = build_symbol_map(ca)
+  let sym_b = build_symbol_map(cb)
   let map_a : FixedArray[Int32] = FixedArray::make(ca.maxvar + 1, LIT_FALSE)
   let map_b : FixedArray[Int32] = FixedArray::make(cb.maxvar + 1, LIT_FALSE)
   for i in 0..<ca.inputs.length() {
-    let name = match ca.symbol_for(SymInput, i) {
+    let name = match lookup_symbol(sym_a, SymInput, i) {
       Some(s) => s
       None =>
-        match cb.symbol_for(SymInput, i) {
+        match lookup_symbol(sym_b, SymInput, i) {
           Some(s) => s
           None => "in_" + i.to_string()
         }

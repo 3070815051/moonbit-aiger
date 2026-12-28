@@ -71,6 +71,74 @@ fn decode_utf8_strict(
 }
 
 ///|
+/// Strict UTF-16 (LE or BE) decoder validating even byte length and surrogate pairs.
+fn decode_utf16_strict(
+  data : Bytes,
+  start : Int32,
+  end : Int32,
+  little_endian : Bool,
+) -> Result[String, AigerError] {
+  let byte_len = end - start
+  if byte_len < 0 || (byte_len & 1) != 0 {
+    return Err(
+      InvalidUtf8(
+        end - 1,
+        "UTF-16 stream has odd byte length (" + byte_len.to_string() + ")",
+      ),
+    )
+  }
+  let sb = StringBuilder()
+  let mut i = start
+  while i < end {
+    let b0 = data[i].to_int()
+    let b1 = data[i + 1].to_int()
+    let u = if little_endian { b0 | (b1 << 8) } else { (b0 << 8) | b1 }
+    if u >= 0xD800 && u <= 0xDBFF {
+      if i + 3 >= end {
+        return Err(
+          InvalidUtf8(i, "truncated UTF-16 surrogate pair at end of input"),
+        )
+      }
+      let nb0 = data[i + 2].to_int()
+      let nb1 = data[i + 3].to_int()
+      let u2 = if little_endian { nb0 | (nb1 << 8) } else { (nb0 << 8) | nb1 }
+      if u2 < 0xDC00 || u2 > 0xDFFF {
+        return Err(
+          InvalidUtf8(
+            i + 2,
+            "unpaired UTF-16 high surrogate (expected low surrogate)",
+          ),
+        )
+      }
+      let cp = 0x10000 + (((u - 0xD800) << 10) | (u2 - 0xDC00))
+      sb.write_char(cp.unsafe_to_char())
+      i = i + 4
+    } else if u >= 0xDC00 && u <= 0xDFFF {
+      return Err(InvalidUtf8(i, "unpaired UTF-16 low surrogate"))
+    } else {
+      sb.write_char(u.unsafe_to_char())
+      i = i + 2
+    }
+  }
+  Ok(sb.to_string())
+}
+
+///|
+/// Decode text bytes supporting UTF-8 (with optional BOM) and UTF-16 LE/BE BOM fail-closed.
+fn decode_text_bytes_strict(data : Bytes) -> Result[String, AigerError] {
+  let n = data.length()
+  if n >= 3 && data[0] == b'\xEF' && data[1] == b'\xBB' && data[2] == b'\xBF' {
+    decode_utf8_strict(data, 3, n)
+  } else if n >= 2 && data[0] == b'\xFF' && data[1] == b'\xFE' {
+    decode_utf16_strict(data, 2, n, true)
+  } else if n >= 2 && data[0] == b'\xFE' && data[1] == b'\xFF' {
+    decode_utf16_strict(data, 2, n, false)
+  } else {
+    decode_utf8_strict(data, 0, n)
+  }
+}
+
+///|
 /// Encode a MoonBit `String` to UTF-8 bytes without lossy replacement.
 fn encode_utf8_bytes(text : String) -> Bytes {
   let out : Array[Byte] = []
@@ -142,6 +210,29 @@ fn symbol_kind_code(kind : SymbolKind) -> Int32 {
     SymJustice => 5
     SymFairness => 6
   }
+}
+
+///|
+fn symbol_key(kind : SymbolKind, index : Int32) -> Int64 {
+  (symbol_kind_code(kind).to_int64() << 32) | (index.to_int64() & 0xFFFF_FFFFL)
+}
+
+///|
+fn build_symbol_map(aig : Aig) -> Map[Int64, String] {
+  let map : Map[Int64, String] = Map([])
+  for sym in aig.symbols {
+    map[symbol_key(sym.kind, sym.index)] = sym.name
+  }
+  map
+}
+
+///|
+fn lookup_symbol(
+  sym_map : Map[Int64, String],
+  kind : SymbolKind,
+  index : Int32,
+) -> String? {
+  sym_map.get(symbol_key(kind, index))
 }
 
 ///|

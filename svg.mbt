@@ -87,8 +87,9 @@ pub fn render_dag_svg(
     col_nodes[level[v]].push(v)
   }
 
-  // Sink items: outputs, bads, constraints, latch next-state feedback targets
-  // Encode sink kind: 0 = output, 1 = bad, 2 = constraint, 3 = latch_next
+  // Sink items: outputs, bads, constraints, justice, fairness, latch next-state feedback targets
+  // Encode sink kind: 0 = output, 1 = bad, 2 = constraint, 3 = latch_next, 4 = justice, 5 = fairness
+  let sym_map = build_symbol_map(canon)
   let sink_kind : Array[Int32] = []
   let sink_idx : Array[Int32] = []
   let sink_lit : Array[Int32] = []
@@ -98,7 +99,7 @@ pub fn render_dag_svg(
     sink_kind.push(0)
     sink_idx.push(i)
     sink_lit.push(canon.outputs[i])
-    let lbl = match canon.symbol_for(SymOutput, i) {
+    let lbl = match lookup_symbol(sym_map, SymOutput, i) {
       Some(s) => s
       None => "O" + i.to_string()
     }
@@ -108,7 +109,7 @@ pub fn render_dag_svg(
     sink_kind.push(1)
     sink_idx.push(i)
     sink_lit.push(canon.bad[i])
-    let lbl = match canon.symbol_for(SymBad, i) {
+    let lbl = match lookup_symbol(sym_map, SymBad, i) {
       Some(s) => "BAD:" + s
       None => "B" + i.to_string()
     }
@@ -118,9 +119,37 @@ pub fn render_dag_svg(
     sink_kind.push(2)
     sink_idx.push(i)
     sink_lit.push(canon.constraints[i])
-    let lbl = match canon.symbol_for(SymConstraint, i) {
+    let lbl = match lookup_symbol(sym_map, SymConstraint, i) {
       Some(s) => "C:" + s
       None => "C" + i.to_string()
+    }
+    sink_label.push(lbl)
+  }
+  for i in 0..<canon.justice.length() {
+    let base_lbl = match lookup_symbol(sym_map, SymJustice, i) {
+      Some(s) => "J:" + s
+      None => "J" + i.to_string()
+    }
+    let prop = canon.justice[i]
+    for k in 0..<prop.length() {
+      sink_kind.push(4)
+      sink_idx.push(i)
+      sink_lit.push(prop[k])
+      let lbl = if prop.length() == 1 {
+        base_lbl
+      } else {
+        base_lbl + "[" + k.to_string() + "]"
+      }
+      sink_label.push(lbl)
+    }
+  }
+  for i in 0..<canon.fairness.length() {
+    sink_kind.push(5)
+    sink_idx.push(i)
+    sink_lit.push(canon.fairness[i])
+    let lbl = match lookup_symbol(sym_map, SymFairness, i) {
+      Some(s) => "F:" + s
+      None => "F" + i.to_string()
     }
     sink_label.push(lbl)
   }
@@ -128,7 +157,7 @@ pub fn render_dag_svg(
     sink_kind.push(3)
     sink_idx.push(l)
     sink_lit.push(canon.latches[l].next)
-    let lbl = match canon.symbol_for(SymLatch, l) {
+    let lbl = match lookup_symbol(sym_map, SymLatch, l) {
       Some(s) => "D(" + s + ")"
       None => "D(L" + l.to_string() + ")"
     }
@@ -353,7 +382,7 @@ pub fn render_dag_svg(
 
   for i in 0..<ni {
     let v = i + 1
-    let lbl = match canon.symbol_for(SymInput, i) {
+    let lbl = match lookup_symbol(sym_map, SymInput, i) {
       Some(s) => s
       None => "I" + i.to_string()
     }
@@ -375,7 +404,7 @@ pub fn render_dag_svg(
 
   for l in 0..<nl {
     let v = ni + l + 1
-    let base_lbl = match canon.symbol_for(SymLatch, l) {
+    let base_lbl = match lookup_symbol(sym_map, SymLatch, l) {
       Some(s) => s
       None => "L" + l.to_string()
     }
@@ -423,6 +452,8 @@ pub fn render_dag_svg(
       0 => ("#15803d", "#4ade80")
       1 => ("#b91c1c", "#f87171")
       2 => ("#6d28d9", "#c084fc")
+      4 => ("#0369a1", "#38bdf8")
+      5 => ("#be185d", "#f472b6")
       _ => ("#92400e", "#fcd34d")
     }
     sb.write_string(
@@ -450,7 +481,7 @@ pub fn render_dag_svg(
   sb.write_string(
     "  <text class=\"legend\" x=\"20\" y=\"" +
     ly.to_string() +
-    "\">Legend: Blue = Primary Input | Amber = Latch [reset 0/1/?] | Teal = AND Gate | Green = Output | Red = Bad State | Purple = Constraint | Dashed + Red Bubble = Inverted Edge</text>\n",
+    "\">Legend: Blue=PI | Amber=Latch[0/1/?] | Teal=AND | Green=O | Red=Bad | Purple=Constr | Sky=Justice | Rose=Fair | Dashed+Bubble=Neg</text>\n",
   )
   sb.write_string("</svg>\n")
   Ok(sb.to_string())

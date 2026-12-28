@@ -211,7 +211,31 @@ fn build_audit_vectors(
 }
 
 ///|
-/// Verify Tseitin CNF soundness & tightness on a canonical AIG for a given variable input/latch vector.
+fn eval_clause_with_model(cl : Array[Int32], model : Array[Bool]) -> Bool {
+  for lit in cl {
+    let v = if lit > 0 { lit } else { -lit }
+    let val = model[v]
+    if (lit > 0 && val) || (lit < 0 && !val) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn has_undef_latch(aig : Aig) -> Bool {
+  for l in aig.latches {
+    if l.reset == ResetUndef {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Verify Tseitin CNF soundness & 100% single-gate perturbation tightness on a canonical AIG.
+/// Evaluates all clauses once, then verifies in O(A) total time that flipping const-FALSE var 1
+/// or ANY AND gate variable violates its exact Tseitin defining clauses.
 fn check_tseitin_on_vector(
   canon : Aig,
   cnf : DimacsCnf,
@@ -247,27 +271,26 @@ fn check_tseitin_on_vector(
       "gate-evaluated assignment failed to satisfy Tseitin CNF clauses",
     )
   }
-  // Perturbation tightness: flipping constant var 1 or any AND gate variable MUST violate CNF
+  // Perturbation tightness: flipping constant var 1 MUST violate unit clause [-1]
   model[1] = true
-  if eval_cnf(cnf, model) {
+  if eval_clause_with_model(cnf.clauses[0], model) {
     return Err("flipping const-FALSE DIMACS var 1 still satisfied Tseitin CNF")
   }
   model[1] = false
-  let check_limit = if canon.ands.length() < 32 {
-    canon.ands.length()
-  } else {
-    32
-  }
-  for idx in 0..<check_limit {
+  // Check 100% of AND gates in O(A) time via each gate's exact 3 defining Tseitin clauses
+  for idx in 0..<canon.ands.length() {
     let dvar = (canon.ands[idx].lhs >> 1) + 1
+    let c0 = 1 + idx * 3
     model[dvar] = !model[dvar]
-    let still_sat = eval_cnf(cnf, model)
+    let still_sat = eval_clause_with_model(cnf.clauses[c0], model) &&
+      eval_clause_with_model(cnf.clauses[c0 + 1], model) &&
+      eval_clause_with_model(cnf.clauses[c0 + 2], model)
     model[dvar] = !model[dvar]
     if still_sat {
       return Err(
         "flipping AND gate DIMACS var " +
         dvar.to_string() +
-        " still satisfied Tseitin CNF",
+        " still satisfied its Tseitin defining clauses",
       )
     }
   }
@@ -412,29 +435,44 @@ pub fn audit_aig(
       }
     }
   } else {
-    let init = default_init_latches(canon)
+    let undef_modes = if has_undef_latch(canon) {
+      [false, true]
+    } else {
+      [false]
+    }
     let cycles = if vectors.length() > 16 {
       Array::makei(16, fn(i) { vectors[i] })
     } else {
       vectors
     }
-    match
-      (simulate_seq(canon, init, cycles), simulate_seq(strashed, init, cycles)) {
-      (Ok(t1), Ok(t2)) =>
-        for c in 0..<t1.cycles.length() {
-          if t1.cycles[c].outputs != t2.cycles[c].outputs ||
-            t1.cycles[c].bad != t2.cycles[c].bad ||
-            t1.cycles[c].constraints != t2.cycles[c].constraints {
-            strash_equiv_verified = false
-            failures.push(
-              "strash sequential trace mismatch at cycle " + c.to_string(),
-            )
-            break
+    for undef_val in undef_modes {
+      let init = init_latches_with_undef(canon, undef_val)
+      match
+        (
+          simulate_seq(canon, init, cycles),
+          simulate_seq(strashed, init, cycles),
+        ) {
+        (Ok(t1), Ok(t2)) =>
+          for c in 0..<t1.cycles.length() {
+            if t1.cycles[c].outputs != t2.cycles[c].outputs ||
+              t1.cycles[c].bad != t2.cycles[c].bad ||
+              t1.cycles[c].constraints != t2.cycles[c].constraints ||
+              t1.cycles[c].fairness != t2.cycles[c].fairness ||
+              t1.cycles[c].justice != t2.cycles[c].justice {
+              strash_equiv_verified = false
+              failures.push(
+                "strash sequential trace mismatch at cycle " + c.to_string(),
+              )
+              break
+            }
           }
+        _ => {
+          strash_equiv_verified = false
+          failures.push("strash sequential simulation error")
         }
-      _ => {
-        strash_equiv_verified = false
-        failures.push("strash sequential simulation error")
+      }
+      if !strash_equiv_verified {
+        break
       }
     }
   }
@@ -470,10 +508,11 @@ pub fn audit_aig(
       }
     }
   } else {
-    let init_full = default_init_latches(canon)
-    let init_coi = Array::makei(coi.kept_latch_indices.length(), fn(k) {
-      init_full[coi.kept_latch_indices[k]]
-    })
+    let undef_modes = if has_undef_latch(canon) {
+      [false, true]
+    } else {
+      [false]
+    }
     let n_cyc = if vectors.length() > 16 { 16 } else { vectors.length() }
     let full_cycles = Array::makei(n_cyc, fn(c) { vectors[c] })
     let coi_cycles = Array::makei(n_cyc, fn(c) {
@@ -481,52 +520,73 @@ pub fn audit_aig(
         vectors[c][coi.kept_input_indices[k]]
       })
     })
-    match
-      (
-        simulate_seq(canon, init_full, full_cycles),
-        simulate_seq(coi.aig, init_coi, coi_cycles),
-      ) {
-      (Ok(t1), Ok(t2)) =>
-        for c in 0..<t1.cycles.length() {
-          if t1.cycles[c].outputs != t2.cycles[c].outputs ||
-            t1.cycles[c].bad != t2.cycles[c].bad ||
-            t1.cycles[c].constraints != t2.cycles[c].constraints {
-            coi_equiv_verified = false
-            failures.push(
-              "COI sequential trace mismatch at cycle " + c.to_string(),
-            )
-            break
+    for undef_val in undef_modes {
+      let init_full = init_latches_with_undef(canon, undef_val)
+      let init_coi = Array::makei(coi.kept_latch_indices.length(), fn(k) {
+        init_full[coi.kept_latch_indices[k]]
+      })
+      match
+        (
+          simulate_seq(canon, init_full, full_cycles),
+          simulate_seq(coi.aig, init_coi, coi_cycles),
+        ) {
+        (Ok(t1), Ok(t2)) =>
+          for c in 0..<t1.cycles.length() {
+            if t1.cycles[c].outputs != t2.cycles[c].outputs ||
+              t1.cycles[c].bad != t2.cycles[c].bad ||
+              t1.cycles[c].constraints != t2.cycles[c].constraints ||
+              t1.cycles[c].fairness != t2.cycles[c].fairness ||
+              t1.cycles[c].justice != t2.cycles[c].justice {
+              coi_equiv_verified = false
+              failures.push(
+                "COI sequential trace mismatch at cycle " + c.to_string(),
+              )
+              break
+            }
           }
+        _ => {
+          coi_equiv_verified = false
+          failures.push("COI sequential simulation error")
         }
-      _ => {
-        coi_equiv_verified = false
-        failures.push("COI sequential simulation error")
+      }
+      if !coi_equiv_verified {
+        break
       }
     }
   }
 
-  // Gate 6: Tseitin DIMACS CNF soundness & flip-tightness verification
+  // Gate 6: Tseitin DIMACS CNF soundness & 100% single-gate flip-tightness verification
   let cnf = match to_dimacs_cnf(canon) {
     Ok(c) => c
     Err(e) => return Err(e)
   }
   let mut tseitin_cnf_verified = checked_vectors > 0
-  let default_latches = default_init_latches(canon)
+  let cnf_latch_modes = if has_undef_latch(canon) {
+    [false, true]
+  } else {
+    [false]
+  }
   let cnf_check_count = if vectors.length() < 16 {
     vectors.length()
   } else {
     16
   }
-  for i in 0..<cnf_check_count {
-    match check_tseitin_on_vector(canon, cnf, vectors[i], default_latches) {
-      Ok(_) => ()
-      Err(msg) => {
-        tseitin_cnf_verified = false
-        failures.push(
-          "Tseitin CNF check failed on vector " + i.to_string() + ": " + msg,
-        )
-        break
+  for undef_val in cnf_latch_modes {
+    let latch_vec = init_latches_with_undef(canon, undef_val)
+    for i in 0..<cnf_check_count {
+      match check_tseitin_on_vector(canon, cnf, vectors[i], latch_vec) {
+        Ok(_) => ()
+        Err(msg) => {
+          tseitin_cnf_verified = false
+          failures.push(
+            "Tseitin CNF check failed on vector " + i.to_string() + ": " + msg,
+          )
+          break
+        }
       }
+    }
+    if !tseitin_cnf_verified {
+      break
     }
   }
 
@@ -586,19 +646,79 @@ pub fn diff_aigs(
   let mut cex : Array[Bool] = []
 
   if check_equiv && !sha_eq {
+    let mut justice_shapes_match = a.justice.length() == b.justice.length()
+    if justice_shapes_match {
+      for j in 0..<a.justice.length() {
+        if a.justice[j].length() != b.justice[j].length() {
+          justice_shapes_match = false
+          break
+        }
+      }
+    }
+    let mut resets_match = a.latches.length() == b.latches.length()
+    if resets_match {
+      for l in 0..<a.latches.length() {
+        if a.latches[l].reset != b.latches[l].reset {
+          resets_match = false
+          break
+        }
+      }
+    }
     if stats_a.num_inputs != stats_b.num_inputs ||
       stats_a.num_outputs != stats_b.num_outputs ||
-      stats_a.num_latches != stats_b.num_latches {
+      stats_a.num_latches != stats_b.num_latches ||
+      stats_a.num_bad != stats_b.num_bad ||
+      stats_a.num_constraints != stats_b.num_constraints ||
+      stats_a.num_fairness != stats_b.num_fairness ||
+      !justice_shapes_match ||
+      !resets_match {
       semantically_equivalent = false
       equiv_method = "INTERFACE_MISMATCH"
-      equiv_detail = "I/L/O counts differ between circuit A and circuit B"
+      equiv_detail = "I/L/O/B/C/J/F counts or latch resets differ between circuit A and circuit B"
     } else if stats_a.is_combinational && stats_b.is_combinational {
-      match check_combinational_equiv(a, b) {
+      // Pack all combinational observable cones (O + B + C + J + F) into miter views
+      fn pack_comb_observables(src : Aig) -> Aig {
+        let obs : Array[Int32] = []
+        for lit in src.outputs {
+          obs.push(lit)
+        }
+        for lit in src.bad {
+          obs.push(lit)
+        }
+        for lit in src.constraints {
+          obs.push(lit)
+        }
+        for prop in src.justice {
+          for lit in prop {
+            obs.push(lit)
+          }
+        }
+        for lit in src.fairness {
+          obs.push(lit)
+        }
+        {
+          maxvar: src.maxvar,
+          inputs: src.inputs,
+          latches: [],
+          outputs: obs,
+          bad: [],
+          constraints: [],
+          justice: [],
+          fairness: [],
+          ands: src.ands,
+          symbols: [],
+          comments: [],
+        }
+      }
+
+      let view_a = pack_comb_observables(a)
+      let view_b = pack_comb_observables(b)
+      match check_combinational_equiv(view_a, view_b) {
         Ok(res) => {
           semantically_equivalent = res.equivalent
           equiv_method = res.status
           equiv_detail = if res.equivalent {
-            "Combinational miter proved functionally equivalent"
+            "Combinational miter proved all observable cones functionally equivalent"
           } else {
             "Combinational miter found distinguishing input counterexample"
           }
@@ -611,35 +731,54 @@ pub fn diff_aigs(
         }
       }
     } else {
-      // Sequential trace comparison across 32 deterministic cycles
+      // Sequential trace comparison across 32 deterministic cycles for all AIGER 1.9 sections
       let vecs = build_audit_vectors(stats_a.num_inputs, 32)
-      let init_a = default_init_latches(a)
-      let init_b = default_init_latches(b)
-      match (simulate_seq(a, init_a, vecs), simulate_seq(b, init_b, vecs)) {
-        (Ok(ta), Ok(tb)) => {
-          let mut matched = true
-          let mut diverge_cycle = -1
-          for c in 0..<ta.cycles.length() {
-            if ta.cycles[c].outputs != tb.cycles[c].outputs ||
-              ta.cycles[c].bad != tb.cycles[c].bad {
-              matched = false
-              diverge_cycle = c
-              cex = vecs[c]
-              break
+      let undef_modes = if has_undef_latch(a) || has_undef_latch(b) {
+        [false, true]
+      } else {
+        [false]
+      }
+      let mut matched = true
+      let mut diverge_cycle = -1
+      let mut sim_err = false
+      for undef_val in undef_modes {
+        let init_a = init_latches_with_undef(a, undef_val)
+        let init_b = init_latches_with_undef(b, undef_val)
+        match (simulate_seq(a, init_a, vecs), simulate_seq(b, init_b, vecs)) {
+          (Ok(ta), Ok(tb)) =>
+            for c in 0..<ta.cycles.length() {
+              if ta.cycles[c].outputs != tb.cycles[c].outputs ||
+                ta.cycles[c].bad != tb.cycles[c].bad ||
+                ta.cycles[c].constraints != tb.cycles[c].constraints ||
+                ta.cycles[c].fairness != tb.cycles[c].fairness ||
+                ta.cycles[c].justice != tb.cycles[c].justice {
+                matched = false
+                diverge_cycle = c
+                cex = vecs[c]
+                break
+              }
             }
-          }
-          semantically_equivalent = matched
-          equiv_method = "SEQ_SIM_32_CYCLES"
-          equiv_detail = if matched {
-            "Outputs and bad properties matched across 32 deterministic cycles"
-          } else {
-            "Sequential outputs diverged at cycle " + diverge_cycle.to_string()
+          _ => {
+            matched = false
+            sim_err = true
           }
         }
-        _ => {
-          semantically_equivalent = false
-          equiv_method = "SEQ_SIM_ERROR"
-          equiv_detail = "Sequential trace simulation failed"
+        if !matched {
+          break
+        }
+      }
+      if sim_err {
+        semantically_equivalent = false
+        equiv_method = "SEQ_SIM_ERROR"
+        equiv_detail = "Sequential trace simulation failed"
+      } else {
+        semantically_equivalent = matched
+        equiv_method = "SEQ_SIM_32_CYCLES"
+        equiv_detail = if matched {
+          "Outputs, bad, constraints, justice, and fairness matched across 32 deterministic cycles"
+        } else {
+          "Sequential observables diverged at cycle " +
+          diverge_cycle.to_string()
         }
       }
     }

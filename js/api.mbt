@@ -403,6 +403,7 @@ pub fn miter_equiv_json(
 
 ///|
 /// Run Bounded Model Checking (BMC) on an AIGER 1.9 circuit for up to `max_steps` cycles.
+/// Includes normative HWMCC `witness_text` whenever a counterexample is discovered.
 #export_name("bmc_check_json")
 pub fn bmc_check_json(
   data : Bytes,
@@ -414,11 +415,41 @@ pub fn bmc_check_json(
     Ok((_, aig)) =>
       match @aiger.check_bmc(aig, max_steps, max_decisions~) {
         Err(e) => error_envelope(e)
-        Ok(res) =>
+        Ok(res) => {
+          let witness_json : Json = if res.counterexample_found {
+            match @aiger.format_aiger_witness(res) {
+              Ok(txt) => ToJson::to_json(txt)
+              Err(_) => Json::null()
+            }
+          } else {
+            Json::null()
+          }
           {
             "ok": ToJson::to_json(true),
             "schema": ToJson::to_json(SCHEMA_V1),
             "bmc": ToJson::to_json(res),
+            "witness_text": witness_json,
+          }
+        }
+      }
+  }
+  out.stringify()
+}
+
+///|
+/// Parse and replay a normative HWMCC AIGER witness trace against an AIGER circuit.
+#export_name("replay_witness_json")
+pub fn replay_witness_json(aig_bytes : Bytes, witness_bytes : Bytes) -> String {
+  let out : Json = match @aiger.parse_aiger(aig_bytes) {
+    Err(e) => error_envelope(e)
+    Ok((_, aig)) =>
+      match @aiger.replay_witness_bytes(aig, witness_bytes) {
+        Err(e) => error_envelope(e)
+        Ok(trace) =>
+          {
+            "ok": ToJson::to_json(true),
+            "schema": ToJson::to_json(SCHEMA_V1),
+            "trace": ToJson::to_json(trace),
           }
       }
   }
