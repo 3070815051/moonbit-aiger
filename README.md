@@ -34,7 +34,7 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 
 ## Quick Start (Local Development & Verification)
 
-> **Registry package**: [`https://mooncakes.io/docs/3070815051/aiger`](https://mooncakes.io/docs/3070815051/aiger) (`v0.2.1` attribution & provenance sync pending live publication after CI verification).
+> **Install from `mooncakes.io`**: Published live at [`https://mooncakes.io/docs/3070815051/aiger`](https://mooncakes.io/docs/3070815051/aiger) — install with `moon add 3070815051/aiger@0.2.1` (verified green on GitHub Actions CI Run `52668470120`).
 
 ```bash
 # Format, interface snapshot, and strict typecheck across all targets
