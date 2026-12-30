@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the real Mooncakes archive and assert 9 adversarial mutant archives are rejected."""
+"""Exercise the real Mooncakes archive and assert 10 adversarial mutant archives are rejected."""
 
 from __future__ import annotations
 
@@ -56,6 +56,7 @@ def main() -> int:
         "missing-notice": ("missing required file NOTICE", lambda n, d: None if n == "NOTICE" else d, None),
         "credential": ("credential entry", lambda n, d: d, ("credentials.json", b"secret")),
         "build-artifact": ("build/cache entry", lambda n, d: d, ("_build/output.js", b"dummy")),
+        "leaked-verification": ("build/cache entry", lambda n, d: d, ("verification/verify_oracle.py", b"oracle")),
         "unsafe-path": ("unsafe entry name", lambda n, d: d, ("../outside", b"dummy")),
         "missing-codec": ("missing required file codec_binary.mbt", lambda n, d: None if n == "codec_binary.mbt" else d, None),
         "stale-cnf": ("stale or altered required file cnf.mbt", lambda n, d: b"stale" if n == "cnf.mbt" else d, None),
