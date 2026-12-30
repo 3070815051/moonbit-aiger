@@ -1,11 +1,23 @@
 ///|
-fn main {
-  let cnt = @aiger.make_mod_counter_safety(3, 5).unwrap()
-  let cnt_bmc = @aiger.check_bmc(cnt, 6).unwrap()
+fn run_demo() -> Result[String, @aiger.AigerError] {
+  let cnt = match @aiger.make_mod_counter_safety(3, 5) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
+  let cnt_bmc = match @aiger.check_bmc(cnt, 6) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
 
   let fsm = @aiger.make_traffic_light_fsm()
-  let fsm_bmc = @aiger.check_bmc(fsm, 8).unwrap()
-  let fsm_cert = @aiger.audit_aig(fsm, sim_samples=32).unwrap()
+  let fsm_bmc = match @aiger.check_bmc(fsm, 8) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
+  let fsm_cert = match @aiger.audit_aig(fsm, sim_samples=32) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
 
   let summary : Json = {
     "demo": ToJson::to_json("sequential_bmc_aiger19"),
@@ -19,5 +31,13 @@ fn main {
       fsm_cert.stats.sha256_canonical_aig,
     ),
   }
-  println(summary.stringify())
+  Ok(summary.stringify())
+}
+
+///|
+fn main {
+  match run_demo() {
+    Ok(out) => println(out)
+    Err(e) => println(ToJson::to_json(e).stringify())
+  }
 }

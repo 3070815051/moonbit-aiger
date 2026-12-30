@@ -1,25 +1,25 @@
 # moonbit-aiger (`3070815051/aiger`)
 
-Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc1`, verified on `moonc v1.0.0-rc3`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, ported from Armin Biere's MIT-licensed `fmv/aiger` specification).
+Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc3`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, clean-room port of Armin Biere and contributors' MIT-licensed `arminbiere/aiger` specification).
 
-Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with zero C FFI and zero third-party runtime dependencies (`moonbitlang/core` only).
+Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with zero C FFI, zero third-party runtime dependencies (`moonbitlang/core` only, Apache-2.0), and zero `unwrap()` / `panic()` / `abort()` / silent error-swallowing across all non-test `.mbt` files.
 
-## Highlights
+- **Package Registry**: [3070815051/aiger on mooncakes.io](https://mooncakes.io/docs/3070815051/aiger) (`v0.2.2` release pending live publication after CI verification)
+- **Source Repository**: [https://github.com/3070815051/moonbit-aiger](https://github.com/3070815051/moonbit-aiger)
+- **Executable API Guide**: [`README.mbt.md`](README.mbt.md) (all 4 code snippets compiled & executed by `moon test`)
 
-- **Full Normative AIGER 1.0 & 1.9 Codec (`.aag` ASCII & `.aig` Binary)**:
-  - Strict fail-closed parser and canonical lossless serializer supporting `M I L O A` plus all AIGER 1.9 extensions (`B` bad states, `C` invariant constraints, `J` justice liveness properties, `F` fairness constraints, and latch resets `0`, `1`, and uninitialized `lhs`).
-  - Unsigned LEB128 varint delta encoding/decoding for topologically ordered binary AND gates (`lhs > rhs0 >= rhs1`), symbol tables (`i`/`l`/`o`/`b`/`c`/`j`/`f`), verbatim comment sections (`c\n`), **UTF-8 / UTF-8 BOM / UTF-16 LE & BE BOM & LF/CRLF encoding invariance** (with strict surrogate validation), and 1-based line / byte-offset diagnostics.
-  - Lossless `.aag` ↔ `.aig` transcoding including automatic topological sorting & canonical re-indexing of sparse/unordered `.aag` circuits.
-- **AIG Builder, Structural Hashing (`strash`), COI, Miter & BMC**:
-  - `AigBuilder` with algebraic constant propagation, idempotence, complementarity, canonical operand ordering, and 2-input structural hashing deduplication.
-  - Cone-of-Influence (`prune_coi`) compaction eliminating unreachable inputs, latches, and AND gates while remapping symbols.
-  - Combinational equivalence miter (`build_miter`) and sequential Bounded Model Checking unrolling (`unroll_bmc`) respecting AIGER 1.9 latch resets and cumulative invariant constraints.
-- **64-Bit Bit-Parallel Simulation, Tseitin DIMACS CNF & Self-Contained DPLL SAT Verifier**:
-  - 64-bit `UInt64` word-parallel combinational evaluation (`simulate_comb_words`, exhaustive `truth_table`), multi-cycle sequential simulation (`simulate_seq`, `init_latches_with_undef`), and official HWMCC AIGER witness export, parsing & fail-closed property-verified replay (`format_aiger_witness`, `parse_aiger_witness`, `replay_witness`, `replay_witness_bytes`, resolving `'x'` on fixed-reset latches per FMV `aigsim`).
-  - Bijective Tseitin DIMACS CNF export (`to_dimacs_cnf`, `format_dimacs`) directly consumable by MoonBit SAT solvers (`moonbit-sat`, `pomegranate`, `quiescent`, `lrat-check`), plus a built-in 2-watched-literals DPLL SAT solver (`solve_cnf`) powering self-contained `check_combinational_equiv` and `check_bmc`.
-- **Independent 6-Gate Audit Certificate, Diff & Offline Visualization**:
-  - `audit_aig` independently checks structure/acyclicity, binary `.aig` idempotence, ASCII `.aag` parity, `strash` & `prune_coi` equivalence across all 5 AIGER 1.9 observables (`O/B/C/J/F`) and both `ResetUndef` polarities, and 100% single-gate Tseitin CNF tightness with FIPS 180-4 SHA-256 canonical fingerprints.
-  - Pure-MoonBit layered SVG DAG renderer (`render_dag_svg`, covering `PI`, `Latch [0/1/?]`, `AND`, `O`, `B`, `C`, `J`, `F`, `D(L)` with standard hardware inversion bubbles) and zero-external-link offline HTML5 report generator (`render_html_report`).
+## Feature Matrix
+
+| Category | Capabilities |
+| :--- | :--- |
+| **AIGER 1.0 & 1.9 Codec** | Strict fail-closed ASCII (`.aag`) and Binary (`.aig`) bidirectional lossless codec covering `M I L O A` and all AIGER 1.9 extensions (`B` bad states, `C` invariant constraints, `J` justice properties incl. empty sets, `F` fairness constraints, latch resets `0`/`1`/`lhs`), unsigned LEB128 varint deltas (`lhs > rhs0 >= rhs1`), canonical topological sorting of sparse `.aag`, symbol tables (`i/l/o/b/c/j/f`), and verbatim comments (`c\n`). |
+| **Encoding Invariance** | Identical 0-byte canonical output across UTF-8 LF, UTF-8 CRLF, UTF-8 BOM, **UTF-16 LE BOM**, and **UTF-16 BE BOM**; fail-closed rejection of overlong UTF-8, odd-byte UTF-16, unpaired surrogates, truncated/overflowing varints, and combinational cycles (iterative 3-color DFS) with 1-based line or byte-offset diagnostics. |
+| **AIG Optimization & Construction** | `AigBuilder` with algebraic constant propagation, idempotence, complementarity, canonical operand ordering, 2-input structural hashing (`strash`), $O(N+S)$ symbol mapping, and Cone-of-Influence (`prune_coi`, with optional `include_outputs=false`) compaction. |
+| **64-Bit Simulation & HWMCC Witness** | 64-bit `UInt64` bit-parallel combinational simulator (`simulate_comb_words`), exhaustive `truth_table` ($I \le 12$), multi-cycle sequential simulator (`simulate_seq`, `init_latches_with_undef`), and official HWMCC AIGER witness export/parsing/replay (`format_aiger_witness`, `parse_aiger_witness`, `replay_witness`, `replay_witness_bytes`) resolving `'x'` on fixed resets per FMV `aigsim` and enforcing strict property-tag verification. |
+| **Tseitin CNF & DPLL SAT Verification** | Bijective Tseitin 3-clause DIMACS CNF export (`to_dimacs_cnf`, `format_dimacs`, ready for `moonbit-sat` / `pomegranate` / `quiescent` / `lrat-check`), built-in 2-watched-literals DPLL SAT solver (`solve_cnf`), combinational miter equivalence (`build_miter`, `check_combinational_equiv`), and COI-pruned sequential Bounded Model Checking (`unroll_bmc`, `check_bmc`) with fail-closed counterexample replay. |
+| **6-Gate Audit & Semantic Diff** | Pure-MoonBit FIPS 180-4 SHA-256 (`sha256_hex`), 6-gate fail-closed independent audit certificate (`audit_aig`: structure, binary idempotence, ASCII parity, `strash` & COI equivalence across all 5 `O/B/C/J/F` observables and dual `ResetUndef` polarities, and 100% AND-gate $O(A)$ Tseitin tightness), and structural/semantic `diff_aigs`. |
+| **Offline Visualization & CLI** | Zero-external-link pure-MoonBit layered SVG DAG renderer (`render_dag_svg`, covering `PI`, `Latch [0/1/?]`, `AND`, `O`, `B`, `C`, `J`, `F`, `D(L)` with hardware inversion bubbles), standalone HTML5 audit report (`render_html_report`), and 14-subcommand Node.js CLI (`tools/aiger.cjs`) with `"schema": "moonbit.aiger.v1"` and atomic `--out --exclusive` writes. |
+| **Multi-Target & Verification** | Verified identically across `js`, `wasm-gc`, and `native` in both debug and `--release` modes (`42/42` tests, `34/34` CLI contracts, `10/10` package mutant rejections, `6/6` independent Python 3 oracle gates with `0` errors). |
 
 ## Repository Layout
 
@@ -30,22 +30,35 @@ Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`w
 - Runnable examples: `cmd/main`, `cmd/bmc_demo`, `cmd/cnf_export`, `cmd/render_svg`, and standalone external consumer `examples/public_consumer/`
 - Node.js CJS binding & CLI: `js/api.mbt`, `tools/aiger.cjs`, `tools/ci-consumers.py`
 - Packaging, benchmark & oracle verification: `tools/verify-package.py`, `tools/ci-package.py`, `tools/ci-public-consumer.py`, `tools/bench_perf.py`, [`verification/verify_oracle.py`](verification/verify_oracle.py)
-- Compliance & docs: [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`SOURCES.md`](SOURCES.md), [`VALIDATION.md`](VALIDATION.md), [`PROPOSAL.md`](PROPOSAL.md)
+- Compliance & docs: [`LICENSE`](LICENSE), [`NOTICE`](NOTICE), [`.moonignore`](.moonignore), [`SOURCES.md`](SOURCES.md), [`VALIDATION.md`](VALIDATION.md), [`PROPOSAL.md`](PROPOSAL.md)
 
-## Quick Start (Local Development & Verification)
+## Library Quick Example
 
-> **Install from `mooncakes.io`**: Published live at [`https://mooncakes.io/docs/3070815051/aiger`](https://mooncakes.io/docs/3070815051/aiger) — install with `moon add 3070815051/aiger@0.2.1` (verified green on GitHub Actions CI Run `52668470120`).
+See [`README.mbt.md`](README.mbt.md) for 4 complete executable `mbt check` examples (AIGER 1.9 round-trip, formal 4-bit RCA vs Kogge-Stone CLA miter equivalence, sequential BMC + HWMCC witness export/replay, and Tseitin CNF + 6-gate audit + SVG/HTML rendering):
+
+```moonbit
+let rca = @aiger.make_ripple_carry_adder(4)
+let cla = @aiger.make_carry_lookahead_adder(4)
+// Formal SAT miter proves functional equivalence (EQUIVALENT_SAT_UNSAT)
+// and detects single-bit carry faults with independently verified counterexamples.
+```
+
+## Local Development & Full Verification (`moonc >= 1.0.0-rc3`)
 
 ```bash
-# Format, interface snapshot, and strict typecheck across all targets
+# Enforce compiler floor (>= 1.0.0-rc3), format, interface snapshot, and strict typecheck
+python3 tools/check-moonc-version.py
 moon fmt --check
 moon info --target wasm-gc
 moon check --target all --deny-warn
 
-# Run full test suite (42 tests incl. README.mbt.md doc-tests) on JS, Wasm-GC, and Native
+# Run full debug & release test suites (42 tests incl. README.mbt.md doc-tests) on all 3 targets
 moon test --target js --deny-warn
 moon test --target wasm-gc --deny-warn
 moon test --target native --deny-warn
+moon test --target js --release --deny-warn
+moon test --target wasm-gc --release --deny-warn
+moon test --target native --release --deny-warn
 
 # Build release bundles (required before running Node.js CLI)
 moon build --target js --release --deny-warn
@@ -61,7 +74,7 @@ moon run cmd/render_svg --target native
 
 ## Node.js CLI (`tools/aiger.cjs`)
 
-All JSON responses carry `"schema": "moonbit.aiger.v1"` with deterministic exit codes (`0` = pass/equivalent/safe/certified, `2` = usage/IO/format/validation error, `3` = audit failed / miter non-equivalent / BMC counterexample found / diff mismatch):
+All JSON responses carry `"schema": "moonbit.aiger.v1"` with deterministic exit codes (`0` = pass/equivalent/safe/certified, `2` = usage/IO/format/validation error, `3` = audit failed / miter non-equivalent / BMC counterexample found / replay invalid / diff mismatch):
 
 ```bash
 # Inspect an AIGER 1.9 binary or ASCII circuit (file or --stdin)
@@ -104,4 +117,4 @@ See [`VALIDATION.md`](VALIDATION.md) for full measured error bounds and verifica
 ## License & Attribution
 
 - Licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE), verbatim OSI text).
-- Clean-room implementation of Armin Biere's **FMV AIGER 1.0 & 1.9** format specification (`MIT License`); full upstream attribution and verbatim MIT permission notice are preserved in [`NOTICE`](NOTICE) and [`SOURCES.md`](SOURCES.md).
+- Clean-room implementation of Armin Biere and contributors' **FMV AIGER 1.0 & 1.9** format specification (`MIT License`); complete verbatim upstream 6-author copyright (2006–2025) and MIT permission notice are preserved in [`NOTICE`](NOTICE) and [`SOURCES.md`](SOURCES.md).

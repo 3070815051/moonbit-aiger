@@ -1,18 +1,18 @@
 # Verification & Independent Oracle Validation Report (`VALIDATION.md`)
 
-This document records the exact, reproducible verification metrics measured on **`3070815051/aiger@0.2.1`** (`moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`) across all engineering, safety hardening (zero `unwrap()` calls in library modules), encoding invariance (UTF-8 / UTF-8 BOM / UTF-16 LE & BE BOM / CRLF), packaging, CLI, cross-backend, Release performance, and 6-gate independent Python 3 oracle checks.
+This document records the exact, reproducible verification metrics measured on **`3070815051/aiger@0.2.2`** (`moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`) across all engineering, safety hardening (zero `unwrap()` / `panic()` / `abort()` / silent-swallow calls across all non-test `.mbt` files), encoding invariance (UTF-8 / UTF-8 BOM / UTF-16 LE & BE BOM / CRLF), packaging, CLI, cross-backend debug & `--release` tests, Release performance, and 6-gate independent Python 3 oracle checks.
 
-## 1. Toolchain, Static Quality & 3-Backend Test Suite
+## 1. Toolchain, Static Quality & 3-Backend Debug + Release Test Suite
 
 | Gate | Command | Result |
 | --- | --- | --- |
-| Minimum Compiler Floor | `python tools/check-moonc-version.py` | **PASS** (`moonc 1.0.0-rc3 >= 1.0.0-rc1`) |
+| Minimum Compiler Floor | `python tools/check-moonc-version.py` | **PASS** (`moonc 1.0.0-rc3 >= 1.0.0-rc3`) |
 | Formatting | `moon fmt --check` | **PASS** (0 diffs) |
-| Frozen Interface Snapshot | `moon info --target wasm-gc` + `git diff -- '*.mbti'` | **PASS** (0 diffs) |
+| Frozen Interface Snapshot | `moon info --target wasm-gc` + `git diff -- '*.mbti'` | **PASS** (0 diffs, `rc3` header) |
 | All-Target Typecheck | `moon check --target all --deny-warn` | **PASS** (0 warnings, 0 errors) |
-| JS Test Suite (incl. `README.mbt.md`) | `moon test --target js --deny-warn` | **PASS** (`42 / 42`) |
-| Wasm-GC Test Suite (incl. `README.mbt.md`) | `moon test --target wasm-gc --deny-warn` | **PASS** (`42 / 42`) |
-| Native Test Suite (incl. `README.mbt.md`) | `moon test --target native --deny-warn` | **PASS** (`42 / 42`) |
+| JS Test Suite (debug & `--release`, incl. `README.mbt.md`) | `moon test --target js [--release] --deny-warn` | **PASS** (`42 / 42` debug & `42 / 42` release) |
+| Wasm-GC Test Suite (debug & `--release`, incl. `README.mbt.md`) | `moon test --target wasm-gc [--release] --deny-warn` | **PASS** (`42 / 42` debug & `42 / 42` release) |
+| Native Test Suite (debug & `--release`, incl. `README.mbt.md`) | `moon test --target native [--release] --deny-warn` | **PASS** (`42 / 42` debug & `42 / 42` release) |
 | 3-Backend Release Builds | `moon build --target js/wasm-gc/native --release --deny-warn` | **PASS** (all 3 targets) |
 
 ## 2. Independent 6-Gate Python 3 Oracle Results (`verification/verify_oracle.py`)
@@ -21,7 +21,7 @@ An independent Python 3 implementation of Armin Biere's AIGER 1.0 & 1.9 binary/A
 
 | Oracle Gate | Scope Verified | Measured Discrepancy | Status |
 | --- | --- | --- | --- |
-| **1. OSI License, Attribution & Zero `unwrap()`** | Root `LICENSE` (`11,358 B`, LF) SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` + `NOTICE` FMV AIGER MIT text + `0` `.unwrap()` in core library `.mbt` | `0` bytes / `0` calls | **PASS** |
+| **1. OSI License, Attribution & Zero Unsafe Calls** | Root `LICENSE` (`11,358 B`, LF) SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` + `NOTICE` verbatim 6-author upstream MIT text + `0` `unwrap()`/`panic()`/`abort()`/`Err(_) => ()`/`_ => ()`/`TODO` across all non-test `.mbt` | `0` bytes / `0` hits | **PASS** |
 | **2. Binary `.aig`, ASCII `.aag` & Encoding Invariance** | 10 built-in benchmarks + 20 randomized AIGER 1.0/1.9 circuits (incl. sparse non-topological `.aag`, `B/C/J/F` with multi-literal & empty justice sets, wide multi-byte LEB128 deltas `>= 128`) + 6 UTF-8 BOM/CRLF & UTF-16 LE/BE BOM variants | **`0`-byte diff** across 30 circuits + 6 encodings | **PASS** |
 | **3. Combinational & Sequential Gate-Level Simulation** | Exhaustive $2^I$ truth tables (`half_adder`, `full_adder`, `adder4_ripple`, `adder4_cla`, `adder4_buggy`, `comparator4`, randomized combinational circuits) + multi-cycle sequential traces (`counter3_bad5`, `traffic_light_19` with BOTH `ResetUndef=0/1`, and all 10 randomized sequential AIGER 1.9 circuits verifying `O/B/C/J/F` and `next_latches`) | **`0` bit errors** across **2,116** vectors (`2,012` comb + `104` seq cycles) | **PASS** |
 | **4. Tseitin DIMACS CNF Soundness & 100% Tightness** | Every emitted clause checked on gate-evaluated assignments (incl. both `ResetUndef` polarities) + single-variable perturbation of constant var `1` and 100% of internal AND gate variables | **`0` clause / flip errors** across **118** full-circuit checks | **PASS** |
@@ -32,7 +32,7 @@ An independent Python 3 implementation of Armin Biere's AIGER 1.0 & 1.9 binary/A
 
 | Gate | Command | Result |
 | --- | --- | --- |
-| Mooncakes Package Integrity + Mutants | `moon package --list` + `python tools/ci-package.py` | **PASS** — clean archive (`3070815051-aiger-0.2.1.zip`, `verification/` excluded via `.moonignore`) verified, all **10 / 10** adversarial mutants rejected (missing `README.md`, altered `LICENSE`, missing `NOTICE`, leaked `credentials.json`, leaked `_build/`, leaked `verification/`, unsafe `../` path, missing `codec_binary.mbt`, stale `cnf.mbt`, unexpected `legacy.mbt`) |
+| Mooncakes Package Integrity + Mutants | `moon package --list` + `python tools/ci-package.py` | **PASS** — clean archive (`3070815051-aiger-0.2.2.zip`, `verification/` excluded via `.moonignore`) verified, all **10 / 10** adversarial mutants rejected (missing `README.md`, altered `LICENSE`, missing `NOTICE`, leaked `credentials.json`, leaked `_build/`, leaked `verification/`, unsafe `../` path, missing `codec_binary.mbt`, stale `cnf.mbt`, unexpected `legacy.mbt`) |
 | Node.js CLI Subprocess Contracts | `python tools/ci-consumers.py` | **PASS** — **34 / 34** real subprocess contracts (`inspect`, `convert`, `strash`, `coi`, `simulate`, `cnf`, `miter`, `bmc`, `replay`, `audit`, `diff`, `gen`, `render-svg`, `render-html`, `--stdin`/`-`, `--out --exclusive` atomic publish + collision guard, UTF-8 BOM/CRLF & UTF-16 LE/BE BOM invariance, invalid UTF-8/UTF-16/cycle/varint/witness fail-closed exit `2`, miter/BMC/replay/diff gate exit `3`, non-ASCII & space paths from external CWD) |
 | Standalone External Public Consumer | `python tools/ci-public-consumer.py` | **PASS** — `examples/public_consumer/` compiled & executed in isolated `moon work` workspace with **0-byte JSON parity** across `js`, `wasm-gc`, and `native` (`fsm=379B`, `svg=6544B`, `html=11122B`) |
 
@@ -51,7 +51,7 @@ All 10 original Apache-2.0 benchmarks pass all 6 independent gates of `audit_aig
 
 ## 5. Release End-to-End Performance Benchmark (`tools/bench_perf.py`)
 
-Measured on `3070815051/aiger@0.2.1` under `moonc v1.0.0-rc3+59b6157b9` (Windows x64, 1 warmup run followed by 5 timed Release runs per target, wall-clock including process startup):
+Measured on `3070815051/aiger@0.2.2` under `moonc v1.0.0-rc3+59b6157b9` (Windows x64, 1 warmup run followed by 5 timed Release runs per target, wall-clock including process startup):
 
 | Workload | `js` (Node.js v24) Median / Min | `wasm-gc` (`moonrun`) Median / Min | `native` (Release binary) Median / Min |
 | --- | --- | --- | --- |

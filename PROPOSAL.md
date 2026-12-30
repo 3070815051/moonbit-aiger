@@ -6,14 +6,14 @@
 
 **`moonbit-aiger` — 纯 MoonBit AIGER 1.0 & 1.9 与非门反相图（And-Inverter Graph）全规范编解码、逻辑优化与形式化验证工具库**
 
-- **模块名与版本**：`3070815051/aiger`（版本 `0.2.1`）
+- **模块名与版本**：`3070815051/aiger`（版本 `0.2.2`）
 - **目标协议/上游参考**：Armin Biere（林茨约翰·开普勒大学 FMV 研究所）提出的硬件模型检测大赛（HWMCC）标准 **AIGER 1.0 & 1.9** 规范及 `fmv/aiger` 工具集（上游采用 MIT 许可证）
 
 ---
 
 ## 2. 项目简介
 
-`moonbit-aiger` 是一个基于现代 MoonBit 1.0（`moonc >= 1.0.0-rc1`，已于最新 `moonc v1.0.0-rc3+59b6157b9` 全量验证通过，采用 `moon.mod` + `moon.pkg` DSL）实现的 **Clean-Room 纯 MoonBit、零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI、核心库零 `unwrap()` 崩溃路径** 的 AIGER 1.0 & 1.9 全规范核心库与工具集，原生通过 JavaScript（`js`）、WebAssembly GC（`wasm-gc`）和 Native（`native`）三后端一致验证。
+`moonbit-aiger` 是一个基于现代 MoonBit 1.0（强制 `moonc >= 1.0.0-rc3`，已于 `moonc v1.0.0-rc3+59b6157b9` 全量 debug 与 `--release` 验证通过，采用 `moon.mod` + `moon.pkg` DSL）实现的 **Clean-Room 纯 MoonBit、零第三方运行时依赖（仅依赖 `moonbitlang/core`）、零 C FFI、全仓非测试 `.mbt` 零 `unwrap()`/`panic()`/`abort()` 崩溃路径** 的 AIGER 1.0 & 1.9 全规范核心库与工具集，原生通过 JavaScript（`js`）、WebAssembly GC（`wasm-gc`）和 Native（`native`）三后端一致验证。
 
 项目完整实现 **ASCII（`.aag`）与 Binary（`.aig`）双格式严苛失败关闭（Fail-Closed）编解码器**（覆盖 `M I L O A` 及 AIGER 1.9 全部扩展段 `B / C / J / F`、锁存器复位值 `0` / `1` / 未初始化 `lhs`、无符号 LEB128 差分编码、拓扑规范化、`i/l/o/b/c/j/f` 符号表与注释段），并在纯 MoonBit 内部提供 **结构哈希构建器（`AigBuilder` / `strash`）、影响锥裁剪（`prune_coi`）、组合电路 Miter 等效性构造、时序电路有界模型检测展开（`unroll_bmc`）、64 位位并行仿真（`simulate_comb_words` / `truth_table` / `simulate_seq` / HWMCC 见证重放）、Tseitin DIMACS CNF 导出与内置 2WL DPLL SAT 求解器、6 门独立审计证书（`AigerAuditCertificate`）、电路结构/语义差异对比（`diff_aigs`）以及零外部依赖的纯 MoonBit 分层 SVG 电路图与离线 HTML5 报告生成器**。
 
@@ -103,7 +103,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ### 5.2 已实测验证指标与误差边界（详见 `VALIDATION.md`）
 
-- **三后端单元测试与文档测试**：`42 / 42` 全部通过（含 38 项核心/边界/算法/审计/白盒测试 + 4 项 `README.mbt.md` `mbt check` 可执行文档测试），在 `moonc v1.0.0-rc3+59b6157b9` 下的 `js`、`wasm-gc`、`native` 三后端均启用 `--deny-warn` 零警告通过，且所有核心库 `.mbt` 模块零 `unwrap()` 调用（已纳入预言机自动检查）。
+- **三后端 Debug + Release 单元测试与文档测试**：`42 / 42` 全部通过（含 38 项核心/边界/算法/审计/白盒测试 + 4 项 `README.mbt.md` `mbt check` 可执行文档测试），在 `moonc v1.0.0-rc3+59b6157b9` 下的 `js`、`wasm-gc`、`native` 三后端 debug 与 `--release` 模式均启用 `--deny-warn` 零警告通过，且全仓所有非测试 `.mbt` 文件（含核心库、`js/api.mbt`、`cmd/*`、`examples/public_consumer`）保持零 `unwrap()` / `panic()` / `abort()` / 静默吞错（已纳入预言机自动检查）。
 - **三后端 Release 实测性能（`tools/bench_perf.py`，`v0.2.0` 5 次中位数墙钟时间，含进程启动）**：
   - `cmd/main`（4-bit RCA vs CLA SAT Miter 证明 + 缺陷反例 + 100% 全门 6 门审计）：`js` `341.23 ms`、`wasm-gc` `127.49 ms`、`native` `61.22 ms`；
   - `cmd/bmc_demo`（3-bit 计数器第 5 拍 BMC 反例与见证重放 + AIGER 1.9 交通灯 8 拍安全验证 + 双极性 `ResetUndef` 审计）：`js` `263.02 ms`、`wasm-gc` `124.10 ms`、`native` `47.94 ms`。
@@ -113,7 +113,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
   - 独立 DIMACS CNF 解析与求值器对照 **118 次全电路校验（含常量与 100% 全部内部与门逐位翻转紧性检查）**：**0 子句错误（0 clause errors）**；
   - 独立 Python 验证 `strash`、`prune_coi`、SAT `miter` 反例（`adder4_ripple` vs `adder4_buggy`）以及 `bmc` + HWMCC `witness_text` `replay`（`counter3_bad5`）：**0 偏差**；
   - 4 个 `cmd/*` 示例程序在 `js` / `wasm-gc` / `native` 三后端标准输出：**0 字节差异**。
-- **CLI 契约与包归档防篡改门禁**：`tools/ci-consumers.py` **34 / 34** 真实子进程契约通过；`tools/ci-package.py` 验证 `moon package --list` 真实归档（`3070815051-aiger-0.2.1.zip`，经 `.moonignore` 排除 `verification/`，含精确 OSI Apache-2.0 SHA-256 及 `NOTICE` 上游完整 MIT 归属）并成功拦截全部 **10 / 10** 对抗篡改包变体。
+- **CLI 契约与包归档防篡改门禁**：`tools/ci-consumers.py` **34 / 34** 真实子进程契约通过；`tools/ci-package.py` 验证 `moon package --list` 真实归档（`3070815051-aiger-0.2.2.zip`，经 `.moonignore` 排除 `verification/`、`_build/`、`target/`、`.mooncakes/`，含精确 OSI Apache-2.0 SHA-256 及 `NOTICE` 上游完整 MIT 归属）并成功拦截全部 **10 / 10** 对抗篡改包变体。
 
 ### 5.3 规范外非目标边界（Out-of-Spec Non-Goals）
 
@@ -146,7 +146,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.1`，`HEAD` 与 `origin/main` 完全同步）
-- **`mooncakes.io` 线上发布状态**：**已正式发布上线**（`HTTP 200`，`latest_version: 0.2.1`）——文档与包主页：`https://mooncakes.io/docs/3070815051/aiger`，外部项目可直接执行 `moon add 3070815051/aiger@0.2.1` 安装使用（包校验和 `7765b20ce20378b0a701e6e990e0595f3a734aa11681c2c713379b2e0e9c3e8b`，`.moonignore` 已严格排除离线 `verification/`）。
-- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **17 次**逻辑清晰的分阶段提交，完整覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器与优化验证核心、42 项测试、34 项 CLI 契约、6 门独立预言机、`v0.2.0` UTF-16/HWMCC 见证/全观测项审计加固，以及 `v0.2.1` 上游 `arminbiere/aiger` 逐字 6 作者 MIT 版权补齐、`bliftoaig.c`/CUDD 非包含声明、官方 HTTP 200 规范链接修正与 `.moonignore` 10 组防泄漏门禁）；GitHub Actions 全量 11 项门禁实测全绿（Run `52668470120`：`https://github.com/3070815051/moonbit-aiger/actions/runs/52668470120`）。
-- **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 11 项门禁**：`moonc >= 1.0.0-rc1` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端全量 42 项测试（含 `README.mbt.md`）、三后端 Release 构建、`moon package --list` + 10 组对抗篡改包拦截、34 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 6 门独立 Python 3 预言机验证。
+- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.2`，`HEAD` 与 `origin/main` 同步）
+- **`mooncakes.io` 线上发布状态**：`https://mooncakes.io/docs/3070815051/aiger`（`0.2.1` 已上线，`0.2.2` 终审加固版待 GitHub Actions CI 全绿后同步发布并回填凭证）。
+- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **18 次**逻辑清晰的分阶段提交，最新包含 `v0.2.2` 编译器底线升级至 `moonc >= 1.0.0-rc3`、CI 新增三后端 `--release` 测试、全仓非测试 `.mbt` 零 `unwrap()` 清零、`.moonignore` 完备化与 README 功能矩阵升级）。
+- **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 12 项门禁**：`moonc >= 1.0.0-rc3` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端 debug 全量 42 项测试（含 `README.mbt.md`）、JS/Wasm-GC/Native 三后端 `--release` 全量 42 项测试、三后端 Release 构建、`moon package --list` + 10 组对抗篡改包拦截、34 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 6 门独立 Python 3 预言机验证。

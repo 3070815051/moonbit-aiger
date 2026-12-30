@@ -1,6 +1,9 @@
 # MoonBit AIGER Executable Public API Guide (`README.mbt.md`)
 
-All code examples below are executable MoonBit documentation tests (`mbt check`) compiled and executed automatically by `moon test` across JavaScript (`js`), WebAssembly GC (`wasm-gc`), and Native (`native`).
+- **Package Registry**: [3070815051/aiger on mooncakes.io](https://mooncakes.io/docs/3070815051/aiger)
+- **Repository & Feature Matrix**: [https://github.com/3070815051/moonbit-aiger](https://github.com/3070815051/moonbit-aiger) (see [`README.md`](README.md))
+
+All code examples below are executable MoonBit documentation tests (`mbt check`) compiled and executed automatically by `moon test` (debug and `--release`) across JavaScript (`js`), WebAssembly GC (`wasm-gc`), and Native (`native`) on `moonc >= 1.0.0-rc3`.
 
 ## 1. AIGER 1.0 & 1.9 ASCII (`.aag`) ↔ Binary (`.aig`) Lossless Codec
 

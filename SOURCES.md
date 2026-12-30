@@ -1,6 +1,6 @@
 # References, Upstream Port Attribution & Fixture Provenance (`SOURCES.md`)
 
-`3070815051/aiger` (`moonbit-aiger`) is a clean-room, pure MoonBit (`moonc >= 1.0.0-rc1`) full-standard implementation and port of the **AIGER 1.0 & 1.9** And-Inverter Graph format and logic verification toolkit originally created in C by Armin Biere and contributors (`arminbiere/aiger`), licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)), accompanied by [`NOTICE`](NOTICE), with **zero third-party runtime dependencies** (`moonbitlang/core` only, Apache-2.0) and zero C FFI.
+`3070815051/aiger` (`moonbit-aiger`) is a clean-room, pure MoonBit (`moonc >= 1.0.0-rc3`) full-standard implementation and port of the **AIGER 1.0 & 1.9** And-Inverter Graph format and logic verification toolkit originally created in C by Armin Biere and contributors (`arminbiere/aiger`), licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)), accompanied by [`NOTICE`](NOTICE), with **zero third-party runtime dependencies** (`moonbitlang/core` only, Apache-2.0) and zero C FFI.
 
 ## License Integrity
 

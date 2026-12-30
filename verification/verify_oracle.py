@@ -357,17 +357,22 @@ def verify_license() -> None:
     assert sha == OFFICIAL_APACHE_2_0_SHA256, f"LICENSE sha256 mismatch: {sha}"
     notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
     assert "Armin Biere" in notice and "University of Freiburg" in notice and "MIT License" in notice
-    # Verify zero unwrap() calls in core library modules
-    lib_files = [
-        p
-        for p in ROOT.glob("*.mbt")
-        if not p.name.endswith("_test.mbt") and not p.name.endswith("_wbtest.mbt")
-    ]
-    unwrap_hits = [p.name for p in lib_files if ".unwrap()" in p.read_text(encoding="utf-8")]
-    assert not unwrap_hits, f"Found forbidden .unwrap() in core library: {unwrap_hits}"
+    # Verify zero unwrap()/panic()/abort()/silent-swallow/TODO across ALL non-test .mbt files
+    bad_patterns = (".unwrap()", "panic(", "abort(", "Err(_) => ()", "_ => ()", "TODO")
+    bad_hits = []
+    for p in sorted(ROOT.rglob("*.mbt")):
+        if "_build" in p.parts or ".mooncakes" in p.parts:
+            continue
+        if p.name.endswith("_test.mbt") or p.name.endswith("_wbtest.mbt"):
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for pat in bad_patterns:
+            if pat in txt:
+                bad_hits.append(f"{p.relative_to(ROOT).as_posix()}:{pat}")
+    assert not bad_hits, f"Found forbidden unsafe/swallow pattern(s) in non-test .mbt: {bad_hits}"
     print(
         f"PASS [1/6] OSI Apache-2.0 LICENSE exact ({len(data)} B, sha256={sha[:16]}...) "
-        f"+ NOTICE FMV MIT + 0 library unwrap() verified"
+        f"+ NOTICE verbatim upstream MIT + 0 non-test unwrap/panic/abort/swallow verified"
     )
 
 
