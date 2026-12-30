@@ -133,8 +133,12 @@ def verify(archive: pathlib.Path) -> int:
                 fail(f"LICENSE sha256 mismatch: {lic_sha}")
 
             notice_text = pkg.read("NOTICE").decode("utf-8", errors="replace")
-            if "Armin Biere" not in notice_text or "MIT License" not in notice_text:
-                fail("NOTICE missing required upstream fmv/aiger MIT attribution")
+            if (
+                "Armin Biere" not in notice_text
+                or "University of Freiburg" not in notice_text
+                or "MIT License" not in notice_text
+            ):
+                fail("NOTICE missing required verbatim upstream arminbiere/aiger MIT attribution")
 
             expected_sources = local_moonbit_sources()
             archived_sources = {n for n in names if is_moonbit_source(n)}

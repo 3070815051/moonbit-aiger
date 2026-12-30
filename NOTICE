@@ -10,7 +10,7 @@ certificates, pure-MoonBit SVG/HTML circuit visualizers, Node.js CLI tooling,
 synthetic hardware circuits, test suites, and verification scripts in this
 repository are clean-room works authored for this project, with zero
 third-party runtime dependencies beyond the MoonBit standard library
-(moonbitlang/core).
+(moonbitlang/core, Apache-2.0).
 
 -------------------------------------------------------------------------------
 Upstream Specification & Format Attribution
@@ -18,32 +18,44 @@ Upstream Specification & Format Attribution
 
 This project is a clean-room pure MoonBit port and full-standard implementation
 of the AIGER 1.0 & 1.9 And-Inverter Graph format and toolkit originally created
-by Armin Biere (Institute for Formal Models and Verification, Johannes Kepler
-University Linz):
+by Armin Biere and contributors (FMV / JKU Linz & University of Freiburg):
 
   Upstream Repository : https://github.com/arminbiere/aiger (FMV AIGER)
-  Format Specification: https://fmv.jku.at/aiger/FORMAT
-                        https://fmv.jku.at/aiger/FORMAT-20071012.pdf
-                        https://fmv.jku.at/aiger/FORMAT-1.9.9.pdf
-  Upstream License    : MIT License
+  Upstream Homepage   : https://fmv.jku.at/aiger/
+  Upstream License    : https://github.com/arminbiere/aiger/blob/master/LICENSE
+  Format Spec (1.0)   : https://fmv.jku.at/aiger/FORMAT
+                        https://github.com/arminbiere/aiger/blob/master/FORMAT
+  Format Spec (1.9)   : https://fmv.jku.at/hwmcc11/beyond1.pdf
+                        https://fmv.jku.at/papers/BiereHeljankoWieringa-FMV-TR-11-2.pdf
 
 The AIGER 1.0 & 1.9 ASCII (.aag) and Binary (.aig) format definitions, unsigned
 LEB128 delta encoding of topologically ordered AND gates, latch reset encoding,
 bad/constraint/justice/fairness extensions, symbol tables, comment sections,
 and HWMCC witness format follow the normative FMV AIGER specifications.
 
-In compliance with the upstream MIT License, the original copyright and
-permission notice of fmv/aiger is reproduced verbatim below:
+Scope note regarding upstream 'bliftoaig.c' BSD/CUDD exception:
+Upstream arminbiere/aiger applies a separate 3-clause BSD license (derived from
+CUDD / University of Colorado) exclusively to its optional 'bliftoaig.c' BLIF
+converter utility. This project explicitly excludes BLIF parsing/conversion as
+an out-of-spec Non-Goal and contains zero code, algorithms, or derivations from
+'bliftoaig.c' or CUDD.
 
-  MIT License
+In compliance with the upstream default MIT License of arminbiere/aiger, the
+complete default copyright and permission notice from arminbiere/aiger/LICENSE
+is reproduced verbatim below (MIT License):
 
-  Copyright (c) 2006 - 2011 Armin Biere, Johannes Kepler University.
+  Copyright (c) 2021-2025, Armin Biere, University of Freiburg, Germany.
+  Copyright (c) 2006-2021, Armin Biere, Johannes Kepler University, Austria.
+  Copyright (c) 2006, Marc Herbstritt, University of Freiburg, Germany.
+  Copyright (c) 2006, Daniel Le Berre, Universite d'Artois, France.
+  Copyright (c) 2011, Siert Wieringa, Alto University, Finland.
+  Copyright (c) 2015, Aina Niemetz, Johannes Kepler University, Austria.
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
   furnished to do so, subject to the following conditions:
 
   The above copyright notice and this permission notice shall be included in
@@ -53,6 +65,6 @@ permission notice of fmv/aiger is reproduced verbatim below:
   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-  THE SOFTWARE.
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.

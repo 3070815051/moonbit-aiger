@@ -6,7 +6,7 @@
 
 **`moonbit-aiger` — 纯 MoonBit AIGER 1.0 & 1.9 与非门反相图（And-Inverter Graph）全规范编解码、逻辑优化与形式化验证工具库**
 
-- **模块名与版本**：`3070815051/aiger`（版本 `0.2.0`）
+- **模块名与版本**：`3070815051/aiger`（版本 `0.2.1`）
 - **目标协议/上游参考**：Armin Biere（林茨约翰·开普勒大学 FMV 研究所）提出的硬件模型检测大赛（HWMCC）标准 **AIGER 1.0 & 1.9** 规范及 `fmv/aiger` 工具集（上游采用 MIT 许可证）
 
 ---
@@ -113,7 +113,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
   - 独立 DIMACS CNF 解析与求值器对照 **118 次全电路校验（含常量与 100% 全部内部与门逐位翻转紧性检查）**：**0 子句错误（0 clause errors）**；
   - 独立 Python 验证 `strash`、`prune_coi`、SAT `miter` 反例（`adder4_ripple` vs `adder4_buggy`）以及 `bmc` + HWMCC `witness_text` `replay`（`counter3_bad5`）：**0 偏差**；
   - 4 个 `cmd/*` 示例程序在 `js` / `wasm-gc` / `native` 三后端标准输出：**0 字节差异**。
-- **CLI 契约与包归档防篡改门禁**：`tools/ci-consumers.py` **34 / 34** 真实子进程契约通过；`tools/ci-package.py` 验证 `moon package --list` 真实归档（`3070815051-aiger-0.2.0.zip`，含精确 OSI Apache-2.0 SHA-256 及 `NOTICE` 上游 MIT 归属）并成功拦截全部 **9 / 9** 对抗篡改包变体。
+- **CLI 契约与包归档防篡改门禁**：`tools/ci-consumers.py` **34 / 34** 真实子进程契约通过；`tools/ci-package.py` 验证 `moon package --list` 真实归档（`3070815051-aiger-0.2.1.zip`，含精确 OSI Apache-2.0 SHA-256 及 `NOTICE` 上游完整 MIT 归属）并成功拦截全部 **9 / 9** 对抗篡改包变体。
 
 ### 5.3 规范外非目标边界（Out-of-Spec Non-Goals）
 
@@ -134,19 +134,19 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ## 7. 依赖与参考项目说明
 
-- **运行时依赖**：**零第三方运行时依赖**（仅使用 MoonBit 官方标准库 `moonbitlang/core`），零 C FFI。
+- **运行时依赖**：**零第三方运行时依赖**（仅使用 MoonBit 官方标准库 `moonbitlang/core`，Apache-2.0 许可），零 C FFI。
 - **规范与测试数据三级溯源（详见 `SOURCES.md` 与 `NOTICE`）**：
-  1. **Tier 1（原创合成，Apache-2.0）**：`circuits.mbt` 中的 10 个硬件电路及 `examples/` 下的全部 `.aag`/`.aig` 样例文件均由本库 `AigBuilder` 确定性生成，未拷贝任何第三方 HWMCC 基准文件；
+  1. **Tier 1（原创合成，Apache-2.0）**：`circuits.mbt` 中的 10 个硬件电路及 `examples/` 下的全部 8 个 `.aag`/`.aig` 样例文件均由本库 `AigBuilder` 确定性生成（逐字节对照 `generate_circuit` 8/8 一致），未拷贝任何第三方 HWMCC 基准文件；
   2. **Tier 2（公有领域）**：`audit_svg_test.mbt` 引用的 NIST FIPS 180-4 SHA-256 标准测试向量（依据美国联邦作品公有领域条款 17 U.S.C. § 105）；
-  3. **Tier 3（规范事实示例与上游许可归属）**：`codec_test.mbt` 引用的 AIGER 1.0 单门 LEB128 规范编码示例（遵循上游 `fmv/aiger` MIT 许可证，完整版权声明与许可原文已逐字保留于 `NOTICE`）。
-- **离线验证工具隔离声明**：`verification/verify_oracle.py` 仅作为离线 Python 3 标准库对照脚本用于本地与 CI 校验，**未链接、未拷贝第三方引擎源码、未随 MoonBit 运行时依赖引入**。
+  3. **Tier 3（规范事实示例与上游完整 MIT 归属）**：`codec_test.mbt` 引用的 AIGER 1.0 单门 LEB128 规范编码示例（对应 `fmv.jku.at/aiger/FORMAT`）；上游 `arminbiere/aiger/LICENSE` 默认 MIT 许可的完整 6 行共同作者版权（2006–2025）与许可原文已逐字保留于 `NOTICE`，且明确声明不包含上游仅针对 `bliftoaig.c` 的 CUDD 3-Clause BSD 例外代码。
+- **离线验证工具隔离声明**：`verification/verify_oracle.py` 为本项目 Clean-Room 原创的 Apache-2.0 纯 Python 3 标准库对照脚本（零第三方包、零外部引擎源码或二进制），不参与 MoonBit 库编译链接、不被运行时依赖引入；即使随仓库源码被 `moon package` 收录于源码归档，归档中亦无任何第三方引擎代码或外部夹具。
 - **本项目许可证**：采用 **Apache License, Version 2.0**；根目录 `LICENSE` 为逐字节未修改的 OSI 官方原文（11,358 字节，LF 换行已通过 `.gitattributes` 锁定，SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`），在 `tools/verify-package.py` 与 `verification/verify_oracle.py` 中持续校验。
 
 ---
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.0`，`HEAD` 与 `origin/main` 完全同步）
-- **`mooncakes.io` 线上发布状态**：**已正式发布上线**（`HTTP 200`，`latest_version: 0.2.0`）——文档与包主页：`https://mooncakes.io/docs/3070815051/aiger`，外部项目可直接执行 `moon add 3070815051/aiger@0.2.0` 安装使用（包校验和 `593a20a534a68f0134525bb5873b15bd4afae3feec3ee70382193e57b340f1de`）。
-- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **14 次**逻辑清晰的分阶段提交，覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器、优化/仿真/CNF/DPLL/审计/可视化核心、42 项测试体系、4 个示例与外部消费者 + CJS 导出 + `.mbti`、CLI 与 34 项契约及包门禁、11 步 CI 与 6 门独立 Python 预言机、文档与可执行文档测试、申报书同步、`moonc v1.0.0-rc3` 适配 + 核心库零 `unwrap()` 加固、正式账号命名空间绑定、`v0.1.0` 上线同步、`v0.2.0` UTF-16/HWMCC 见证/全观测项审计与 6 门预言机深度加固，以及 `v0.2.0` 线上凭证回填）；GitHub Actions 全量 11 项门禁实测全绿（Run `52329838678`：`https://github.com/3070815051/moonbit-aiger/actions/runs/52329838678`）。
+- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.1`，`HEAD` 与 `origin/main` 同步）
+- **`mooncakes.io` 线上发布状态**：`https://mooncakes.io/docs/3070815051/aiger`（`0.2.0` 已上线，`0.2.1` 许可归属与溯源加固版待 GitHub Actions CI 绿灯后发布并回填凭证）。
+- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **15 次**逻辑清晰的分阶段提交，最新包含 `v0.2.1` 上游 `arminbiere/aiger` 逐字 6 作者 MIT 版权补齐、`bliftoaig.c`/CUDD 非包含声明、官方 HTTP 200 规范链接修正与归档分发口径精准同步）。
 - **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 11 项门禁**：`moonc >= 1.0.0-rc1` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端全量 42 项测试（含 `README.mbt.md`）、三后端 Release 构建、`moon package --list` + 9 组对抗篡改包拦截、34 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 6 门独立 Python 3 预言机验证。

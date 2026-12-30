@@ -356,7 +356,7 @@ def verify_license() -> None:
     sha = hashlib.sha256(data).hexdigest()
     assert sha == OFFICIAL_APACHE_2_0_SHA256, f"LICENSE sha256 mismatch: {sha}"
     notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
-    assert "Armin Biere" in notice and "MIT License" in notice
+    assert "Armin Biere" in notice and "University of Freiburg" in notice and "MIT License" in notice
     # Verify zero unwrap() calls in core library modules
     lib_files = [
         p

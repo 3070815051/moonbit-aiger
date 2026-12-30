@@ -1,22 +1,24 @@
 # References, Upstream Port Attribution & Fixture Provenance (`SOURCES.md`)
 
-`3070815051/aiger` (`moonbit-aiger`) is a clean-room, pure MoonBit (`moonc >= 1.0.0-rc1`) full-standard implementation and port of the **AIGER 1.0 & 1.9** And-Inverter Graph format and logic verification toolkit originally created in C by Armin Biere (`fmv/aiger`), licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)), accompanied by [`NOTICE`](NOTICE), with **zero third-party runtime dependencies** (`moonbitlang/core` only) and zero C FFI.
+`3070815051/aiger` (`moonbit-aiger`) is a clean-room, pure MoonBit (`moonc >= 1.0.0-rc1`) full-standard implementation and port of the **AIGER 1.0 & 1.9** And-Inverter Graph format and logic verification toolkit originally created in C by Armin Biere and contributors (`arminbiere/aiger`), licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)), accompanied by [`NOTICE`](NOTICE), with **zero third-party runtime dependencies** (`moonbitlang/core` only, Apache-2.0) and zero C FFI.
 
 ## License Integrity
 
 - Root [`LICENSE`](LICENSE) is the **verbatim, unmodified official OSI Apache License 2.0 text** (`https://www.apache.org/licenses/LICENSE-2.0.txt`, 11,358 bytes, 202 lines, LF line endings pinned in `.gitattributes`, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`), continuously verified on every CI run by [`tools/verify-package.py`](tools/verify-package.py) and [`verification/verify_oracle.py`](verification/verify_oracle.py).
-- Upstream `fmv/aiger` MIT copyright (`Copyright (c) 2006 - 2011 Armin Biere, Johannes Kepler University`) and full permission notice are preserved verbatim in [`NOTICE`](NOTICE) per Apache-2.0 Section 4(d) and the MIT License conditions.
+- Upstream `arminbiere/aiger` default MIT copyright block (all 6 copyright lines, 2006–2025: Armin Biere, Marc Herbstritt, Daniel Le Berre, Siert Wieringa, Aina Niemetz) and complete permission notice from `https://github.com/arminbiere/aiger/blob/master/LICENSE` are reproduced verbatim in [`NOTICE`](NOTICE) per Apache-2.0 Section 4(d) and the MIT License conditions.
+- **Explicit non-inclusion of `bliftoaig.c` / CUDD**: Upstream's separate 3-clause BSD license applies solely to `bliftoaig.c` (which incorporates CUDD). `moonbit-aiger` explicitly excludes BLIF as an out-of-spec Non-Goal and contains zero code or derivations from `bliftoaig.c` or CUDD.
 
 ## Normative Specifications & Upstream Reference
 
-1. **FMV AIGER 1.0 & 1.9 Format and Toolkit (`fmv/aiger`)**
-   - Author: Armin Biere (Institute for Formal Models and Verification, Johannes Kepler University Linz)
-   - Upstream Repository & Specification:
+1. **FMV AIGER 1.0 & 1.9 Format and Toolkit (`arminbiere/aiger`)**
+   - Authors: Armin Biere (JKU Linz / University of Freiburg) and contributors
+   - Verified Live Upstream Repository & Specifications (all HTTP 200):
      - `https://github.com/arminbiere/aiger`
-     - `https://fmv.jku.at/aiger/FORMAT`
-     - `https://fmv.jku.at/aiger/FORMAT-20071012.pdf` (AIGER 1.0)
-     - `https://fmv.jku.at/aiger/FORMAT-1.9.9.pdf` (AIGER 1.9: `B C J F`, latch reset values `0`/`1`/`lhs`, HWMCC witness format)
-   - Upstream License: **MIT License** (preserved verbatim in [`NOTICE`](NOTICE))
+     - `https://github.com/arminbiere/aiger/blob/master/LICENSE`
+     - `https://fmv.jku.at/aiger/`
+     - `https://fmv.jku.at/aiger/FORMAT` & `https://github.com/arminbiere/aiger/blob/master/FORMAT` (AIGER 1.0 Version 20071012)
+     - `https://fmv.jku.at/hwmcc11/beyond1.pdf` & `https://fmv.jku.at/papers/BiereHeljankoWieringa-FMV-TR-11-2.pdf` (AIGER 1.9: `B C J F`, latch reset values `0`/`1`/`lhs`, HWMCC witness format)
+   - Upstream Default License: **MIT License** (reproduced verbatim in [`NOTICE`](NOTICE); `bliftoaig.c` BSD/CUDD exception not applicable as BLIF is excluded)
    - Normative Implemented Scope:
      - ASCII (`.aag`) and Binary (`.aig`) headers (`M I L O A [B [C [J [F]]]]`)
      - Latch definitions with AIGER 1.0 implicit reset `0` and AIGER 1.9 explicit reset `0`/`1`/`lhs`
@@ -50,4 +52,4 @@ All benchmark circuits in `circuits.mbt` and all `.aag`/`.aig` sample fixtures u
 
 ## Offline Independent Reference Verification
 
-- [`verification/verify_oracle.py`](verification/verify_oracle.py) is a standalone Python 3 reference oracle (standard library only, zero pip dependencies, strictly offline in `verification/` and CI — never bundled, linked, or redistributed as part of the MoonBit runtime package).
+- [`verification/verify_oracle.py`](verification/verify_oracle.py) is an original, clean-room Apache-2.0 Python 3 reference oracle authored for this project (Python standard library only, zero pip dependencies, zero third-party/GPL/BSD engine binaries or source). It is never compiled into, linked by, or required at runtime by the MoonBit library (`js`/`wasm-gc`/`native`); although `moon package` includes tracked repository files in the Mooncakes source archive, the archive contains zero external reference engine code or copyrighted third-party fixtures.

@@ -1,6 +1,6 @@
 # Verification & Independent Oracle Validation Report (`VALIDATION.md`)
 
-This document records the exact, reproducible verification metrics measured on **`3070815051/aiger@0.2.0`** (`moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`) across all engineering, safety hardening (zero `unwrap()` calls in library modules), encoding invariance (UTF-8 / UTF-8 BOM / UTF-16 LE & BE BOM / CRLF), packaging, CLI, cross-backend, Release performance, and 6-gate independent Python 3 oracle checks.
+This document records the exact, reproducible verification metrics measured on **`3070815051/aiger@0.2.1`** (`moonc v1.0.0-rc3+59b6157b9`, `moon 0.1.20261218`) across all engineering, safety hardening (zero `unwrap()` calls in library modules), encoding invariance (UTF-8 / UTF-8 BOM / UTF-16 LE & BE BOM / CRLF), packaging, CLI, cross-backend, Release performance, and 6-gate independent Python 3 oracle checks.
 
 ## 1. Toolchain, Static Quality & 3-Backend Test Suite
 
@@ -32,7 +32,7 @@ An independent Python 3 implementation of Armin Biere's AIGER 1.0 & 1.9 binary/A
 
 | Gate | Command | Result |
 | --- | --- | --- |
-| Mooncakes Package Integrity + Mutants | `moon package --list` + `python tools/ci-package.py` | **PASS** — clean archive (`3070815051-aiger-0.2.0.zip`) verified, all **9 / 9** adversarial mutants rejected (missing `README.md`, altered `LICENSE`, missing `NOTICE`, leaked `credentials.json`, leaked `_build/`, unsafe `../` path, missing `codec_binary.mbt`, stale `cnf.mbt`, unexpected `legacy.mbt`) |
+| Mooncakes Package Integrity + Mutants | `moon package --list` + `python tools/ci-package.py` | **PASS** — clean archive (`3070815051-aiger-0.2.1.zip`) verified, all **9 / 9** adversarial mutants rejected (missing `README.md`, altered `LICENSE`, missing `NOTICE`, leaked `credentials.json`, leaked `_build/`, unsafe `../` path, missing `codec_binary.mbt`, stale `cnf.mbt`, unexpected `legacy.mbt`) |
 | Node.js CLI Subprocess Contracts | `python tools/ci-consumers.py` | **PASS** — **34 / 34** real subprocess contracts (`inspect`, `convert`, `strash`, `coi`, `simulate`, `cnf`, `miter`, `bmc`, `replay`, `audit`, `diff`, `gen`, `render-svg`, `render-html`, `--stdin`/`-`, `--out --exclusive` atomic publish + collision guard, UTF-8 BOM/CRLF & UTF-16 LE/BE BOM invariance, invalid UTF-8/UTF-16/cycle/varint/witness fail-closed exit `2`, miter/BMC/replay/diff gate exit `3`, non-ASCII & space paths from external CWD) |
 | Standalone External Public Consumer | `python tools/ci-public-consumer.py` | **PASS** — `examples/public_consumer/` compiled & executed in isolated `moon work` workspace with **0-byte JSON parity** across `js`, `wasm-gc`, and `native` (`fsm=379B`, `svg=6544B`, `html=11122B`) |
 
@@ -51,7 +51,7 @@ All 10 original Apache-2.0 benchmarks pass all 6 independent gates of `audit_aig
 
 ## 5. Release End-to-End Performance Benchmark (`tools/bench_perf.py`)
 
-Measured on `3070815051/aiger@0.2.0` under `moonc v1.0.0-rc3+59b6157b9` (Windows x64, 1 warmup run followed by 5 timed Release runs per target, wall-clock including process startup):
+Measured on `3070815051/aiger@0.2.1` under `moonc v1.0.0-rc3+59b6157b9` (Windows x64, 1 warmup run followed by 5 timed Release runs per target, wall-clock including process startup):
 
 | Workload | `js` (Node.js v24) Median / Min | `wasm-gc` (`moonrun`) Median / Min | `native` (Release binary) Median / Min |
 | --- | --- | --- | --- |
