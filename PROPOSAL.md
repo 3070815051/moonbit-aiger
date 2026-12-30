@@ -146,7 +146,7 @@ MoonBit 社区在硬件前端解析、字级模型、BDD 符号引擎与 CDCL SA
 
 ## 8. GitHub 仓库、Mooncakes 包与提交记录
 
-- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.2`，`HEAD` 与 `origin/main` 同步）
-- **`mooncakes.io` 线上发布状态**：`https://mooncakes.io/docs/3070815051/aiger`（`0.2.1` 已上线，`0.2.2` 终审加固版待 GitHub Actions CI 全绿后同步发布并回填凭证）。
-- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **18 次**逻辑清晰的分阶段提交，最新包含 `v0.2.2` 编译器底线升级至 `moonc >= 1.0.0-rc3`、CI 新增三后端 `--release` 测试、全仓非测试 `.mbt` 零 `unwrap()` 清零、`.moonignore` 完备化与 README 功能矩阵升级）。
+- **GitHub 仓库 URL**：`https://github.com/3070815051/moonbit-aiger`（`moon.mod` 命名空间 `3070815051/aiger@0.2.2`，`HEAD` 与 `origin/main` 完全同步）
+- **`mooncakes.io` 线上发布状态**：**已正式发布上线**（`HTTP 200`，`latest_version: 0.2.2`）——文档与包主页：`https://mooncakes.io/docs/3070815051/aiger`，外部项目可直接执行 `moon add 3070815051/aiger@0.2.2` 安装使用（包校验和 `0ae1ab5820bda559f1ac6b65057cfc06546d32c1fe11d8e1da16c1fe091b21ce`，`.moonignore` 已严格排除离线 `verification/`、`_build/`、`target/` 与 `.mooncakes/`）。
+- **Git 提交记录与 CI 绿灯凭证**：仓库采用分阶段可追溯提交历史（共 **19 次**逻辑清晰的分阶段提交，完整覆盖脚手架与逐字节 OSI 许可、AIGER 1.0/1.9 编解码器与优化验证核心、42 项测试、34 项 CLI 契约、6 门独立预言机、`v0.2.0` UTF-16/HWMCC 见证/全观测项审计加固、`v0.2.1` 上游 `arminbiere/aiger` 逐字 6 作者 MIT 版权补齐与 `.moonignore` 10 组防泄漏门禁，以及 `v0.2.2` `moonc >= 1.0.0-rc3` 底线升级、CI 三后端 `--release` 测试、全仓非测试 `.mbt` 零 `unwrap()` 清零与 README 功能矩阵升级）；GitHub Actions 全量 12 项门禁实测全绿（Run `52773395011`：`https://github.com/3070815051/moonbit-aiger/actions/runs/52773395011`）。
 - **GitHub Actions CI（`.github/workflows/ci.yml`）覆盖全部 12 项门禁**：`moonc >= 1.0.0-rc3` 编译器下限检查、`moon fmt --check`、`moon info` `.mbti` 快照比对、`moon check --target all --deny-warn`、JS/Wasm-GC/Native 三后端 debug 全量 42 项测试（含 `README.mbt.md`）、JS/Wasm-GC/Native 三后端 `--release` 全量 42 项测试、三后端 Release 构建、`moon package --list` + 10 组对抗篡改包拦截、34 项 Node.js CLI 契约测试、独立外部消费者三后端一致验证、4 个 `cmd/*` 示例实跑以及 6 门独立 Python 3 预言机验证。

@@ -1,10 +1,10 @@
 # moonbit-aiger (`3070815051/aiger`)
 
-Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc3`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, clean-room port of Armin Biere and contributors' MIT-licensed `arminbiere/aiger` specification).
+Clean-room, zero-dependency, pure MoonBit (`moonc >= 1.0.0-rc3`) full-standard implementation of **AIGER 1.0 & 1.9** (And-Inverter Graph format and logic verification toolkit, clean-room MoonBit port of Armin Biere and contributors' MIT-licensed `arminbiere/aiger` specification).
 
 Compiles and runs identically across **JavaScript (`js`)**, **WebAssembly GC (`wasm-gc`)**, and **Native (`native`)** with zero C FFI, zero third-party runtime dependencies (`moonbitlang/core` only, Apache-2.0), and zero `unwrap()` / `panic()` / `abort()` / silent error-swallowing across all non-test `.mbt` files.
 
-- **Package Registry**: [3070815051/aiger on mooncakes.io](https://mooncakes.io/docs/3070815051/aiger) (`v0.2.2` release pending live publication after CI verification)
+- **Package Registry**: [3070815051/aiger on mooncakes.io](https://mooncakes.io/docs/3070815051/aiger) (`v0.2.2` live — install via `moon add 3070815051/aiger@0.2.2`; verified green on GitHub Actions CI Run `52773395011`)
 - **Source Repository**: [https://github.com/3070815051/moonbit-aiger](https://github.com/3070815051/moonbit-aiger)
 - **Executable API Guide**: [`README.mbt.md`](README.mbt.md) (all 4 code snippets compiled & executed by `moon test`)
 
